@@ -19,10 +19,10 @@ where
                 handle(XmlEvent::End(local_name(event.local_name())))?;
             }
             Event::Text(event) => {
-                text_buffer.push_str(event.decode()?.as_ref());
+                text_buffer.push_str(event.as_ref());
             }
             Event::CData(event) => {
-                text_buffer.push_str(event.decode()?.as_ref());
+                text_buffer.push_str(event.as_ref());
             }
             Event::GeneralRef(event) => {
                 text_buffer.push_str(&resolve_ref(&event)?);
@@ -75,10 +75,10 @@ where
                 handle(XmlEventWithAttrs::End(local_name(event.local_name())))?;
             }
             Event::Text(event) => {
-                text_buffer.push_str(event.decode()?.as_ref());
+                text_buffer.push_str(event.as_ref());
             }
             Event::CData(event) => {
-                text_buffer.push_str(event.decode()?.as_ref());
+                text_buffer.push_str(event.as_ref());
             }
             Event::GeneralRef(event) => {
                 text_buffer.push_str(&resolve_ref(&event)?);
@@ -124,8 +124,8 @@ pub(crate) fn parse_u64(value: &str) -> Option<u64> {
     value.replace(',', "").parse().ok()
 }
 
-fn local_name(name: impl AsRef<[u8]>) -> String {
-    String::from_utf8_lossy(name.as_ref()).into_owned()
+fn local_name(name: impl AsRef<str>) -> String {
+    name.as_ref().to_string()
 }
 
 fn event_attributes(
@@ -136,9 +136,7 @@ fn event_attributes(
         let attr = attr?;
         attributes.push(XmlAttribute {
             name: local_name(attr.key.local_name()),
-            value: attr
-                .decoded_and_normalized_value(XmlVersion::Implicit1_0, event.decoder())?
-                .into_owned(),
+            value: attr.normalized_value(XmlVersion::Implicit1_0)?.into_owned(),
         });
     }
     Ok(attributes)
@@ -172,7 +170,7 @@ fn resolve_ref(event: &quick_xml::events::BytesRef<'_>) -> anyhow::Result<String
     if let Some(ch) = event.resolve_char_ref()? {
         return Ok(ch.to_string());
     }
-    Ok(match event.decode()?.as_ref() {
+    Ok(match event.as_ref() {
         "amp" => "&".to_string(),
         "lt" => "<".to_string(),
         "gt" => ">".to_string(),
