@@ -16,7 +16,7 @@ impl SecClient {
         let filings = self
             .filings(FilingQuery {
                 cik: query.cik,
-                form: query.form.or_else(|| Some("10-K".to_string())),
+                form: query.form.clone().or_else(|| Some("10-K".to_string())),
                 latest: query.latest,
                 from: None,
                 to: None,
@@ -24,7 +24,7 @@ impl SecClient {
             })
             .await?;
 
-        let target = SectionTarget::from_input(&query.item)?;
+        let target = SectionTarget::from_input_for_form(&query.item, query.form.as_deref())?;
         let mut records = Vec::new();
         let filings = filings
             .into_iter()
@@ -56,23 +56,67 @@ struct SectionTarget {
 }
 
 impl SectionTarget {
+    #[cfg(test)]
     fn from_input(input: &str) -> Result<Self> {
+        Self::from_input_for_form(input, Some("10-K"))
+    }
+
+    fn from_input_for_form(input: &str, form: Option<&str>) -> Result<Self> {
         let normalized = input
             .trim()
             .to_ascii_lowercase()
             .replace(['_', '-', ' ', '&'], "");
+        let is_10q = form
+            .map(|f| f.trim().to_ascii_uppercase().starts_with("10-Q"))
+            .unwrap_or(false);
 
         let target = match normalized.as_str() {
             "1" | "business" => Self::business(),
-            "1a" | "risk" | "riskfactors" => Self::risk_factors(),
+            "1a" | "risk" | "riskfactors" => {
+                if is_10q {
+                    Self::new(
+                        "1A",
+                        "Risk Factors",
+                        &["risk factors"],
+                        &["2", "3", "4", "5", "6"],
+                    )
+                } else {
+                    Self::risk_factors()
+                }
+            }
             "1b" | "unresolvedstaffcomments" => Self::staff_comments(),
             "1c" | "cybersecurity" => Self::cybersecurity(),
             "2" | "properties" => Self::properties(),
             "3" | "legalproceedings" => Self::legal_proceedings(),
-            "7" | "mda" | "md&a" | "managementdiscussion" => Self::mda(),
-            "7a" | "marketrisk" => Self::market_risk(),
+            "7" | "mda" | "md&a" | "managementdiscussion" => {
+                if is_10q {
+                    Self::new(
+                        "2",
+                        "Management's Discussion and Analysis",
+                        &[
+                            "management's discussion and analysis",
+                            "managements discussion and analysis",
+                        ],
+                        &["3", "4"],
+                    )
+                } else {
+                    Self::mda()
+                }
+            }
+            "7a" | "marketrisk" => {
+                if is_10q {
+                    Self::new(
+                        "3",
+                        "Quantitative and Qualitative Disclosures About Market Risk",
+                        &["market risk"],
+                        &["4"],
+                    )
+                } else {
+                    Self::market_risk()
+                }
+            }
             "8" | "financialstatements" => Self::financial_statements(),
-            _ => anyhow::bail!("unsupported section item '{}'", input),
+            _ => anyhow::bail!("unsupported section item '{input}'"),
         };
         Ok(target)
     }
@@ -321,7 +365,12 @@ mod tests {
     #[test]
     fn supports_mda_alias() {
         let target = SectionTarget::from_input("mda").unwrap();
-
         assert_eq!(target.item, "7");
+
+        let q_target = SectionTarget::from_input_for_form("mda", Some("10-Q")).unwrap();
+        assert_eq!(q_target.item, "2");
+
+        let q_mr = SectionTarget::from_input_for_form("market-risk", Some("10-Q")).unwrap();
+        assert_eq!(q_mr.item, "3");
     }
 }

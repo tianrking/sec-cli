@@ -131,7 +131,7 @@ impl SecClient {
                 self.sections(SectionQuery {
                     cik: query.cik,
                     form: Some(query.form.clone()),
-                    latest: 1,
+                    latest: 20,
                     include_amends: query.include_amends,
                     accession: Some(current.accession.clone()),
                     item: item.clone(),
@@ -140,7 +140,7 @@ impl SecClient {
                 self.sections(SectionQuery {
                     cik: query.cik,
                     form: Some(query.form.clone()),
-                    latest: 1,
+                    latest: 20,
                     include_amends: query.include_amends,
                     accession: Some(previous.accession.clone()),
                     item: item.clone(),
@@ -496,6 +496,52 @@ fn split_paragraphs(text: &str) -> Vec<String> {
     if current.len() >= 40 {
         out.push(current.trim().to_string());
     }
+
+    // SEC primary HTML flattened by `plain_text()` often produces a single giant
+    // paragraph; fall back to sentence boundaries so diffs stay granular and readable.
+    if out.len() <= 2 && text.len() > 800 {
+        let sentences = split_sentences(text);
+        if sentences.len() > out.len() {
+            return sentences;
+        }
+    }
+    out
+}
+
+fn split_sentences(text: &str) -> Vec<String> {
+    let normalized = text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let bytes = normalized.as_bytes();
+    let mut i = 0usize;
+    while i + 2 < bytes.len() {
+        let is_end = matches!(bytes[i], b'.' | b'?' | b'!');
+        let next_space = bytes[i + 1] == b' ';
+        let next_upper = bytes[i + 2].is_ascii_uppercase() || bytes[i + 2] == b'"';
+        if is_end && next_space && next_upper {
+            let candidate = normalized[start..=i].trim();
+            if candidate.len() >= 40 {
+                let ends_abbrev = candidate.ends_with("U.S.")
+                    || candidate.ends_with("Inc.")
+                    || candidate.ends_with("Corp.")
+                    || candidate.ends_with("No.")
+                    || candidate.ends_with("e.g.")
+                    || candidate.ends_with("i.e.")
+                    || candidate.ends_with("Sec.");
+                if !ends_abbrev {
+                    out.push(candidate.to_string());
+                    start = i + 2;
+                }
+            }
+        }
+        i += 1;
+    }
+    if start < normalized.len() {
+        let tail = normalized[start..].trim();
+        if tail.len() >= 40 {
+            out.push(tail.to_string());
+        }
+    }
     out
 }
 
@@ -576,5 +622,33 @@ Our headquarters remain in Santa Clara California and we employ thousands of eng
                 .iter()
                 .any(|c| c.kind == "modified" && c.similarity.unwrap() >= 0.4)
         );
+    }
+
+    #[test]
+    fn splits_single_line_flattened_html_into_sentences() {
+        let filler = "We design and manufacture accelerated computing platforms for global enterprise data center customers worldwide. ";
+        let previous = format!(
+            "{}{}Legacy channel inventories may fluctuate seasonally across geographic regions.",
+            filler.repeat(8),
+            "Export rules remained unchanged during fiscal 2025 for our standard products. "
+        );
+        let current = format!(
+            "{}{}Legacy channel inventories may fluctuate seasonally across geographic regions.",
+            filler.repeat(8),
+            "Expanded export licensing rules restricted shipments of advanced AI GPUs to specific countries. "
+        );
+
+        let diff = diff_section_text(
+            "risk-factors",
+            None,
+            None,
+            &current,
+            &previous,
+            None,
+            None,
+            10,
+        );
+        assert!(diff.unchanged_count >= 1);
+        assert!(diff.added_count + diff.modified_count >= 1);
     }
 }
