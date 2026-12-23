@@ -189,6 +189,7 @@ python3 scripts/bench_compare.py --ticker NVDA --runs 3 --include-edgartools
 
 ## 文档与协议
 
+- [`docs/USAGE.md`](docs/USAGE.md) — 实战使用指南（含真实验证案例与排查）
 - [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md) — 完整 CLI 命令与参数参考
 - [`skills/sec/SKILL.md`](skills/sec/SKILL.md) — Agent 工具选择与引用规范 Skill
 - [`SECURITY.md`](SECURITY.md) — 威胁模型、权限与漏洞反馈说明

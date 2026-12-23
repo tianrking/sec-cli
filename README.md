@@ -189,6 +189,7 @@ Measures cold-cache vs warm-cache latency, stdout bytes, and peak RSS (`--includ
 
 ## Documentation & License
 
+- [`docs/USAGE.md`](docs/USAGE.md) — Practical step-by-step guide with real verified workflows
 - [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md) — Complete CLI flags and examples
 - [`skills/sec/SKILL.md`](skills/sec/SKILL.md) — Agent tool-selection and citation skill
 - [`SECURITY.md`](SECURITY.md) — Threat model, permissions, and vulnerability reporting

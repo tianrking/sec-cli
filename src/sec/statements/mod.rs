@@ -27,9 +27,9 @@ impl SecClient {
             let mut line_records =
                 collect_line_records(&query, company.clone(), &response.facts, line);
             line_records.sort_by(|a, b| {
-                b.filed
-                    .cmp(&a.filed)
-                    .then_with(|| b.end.cmp(&a.end))
+                b.end
+                    .cmp(&a.end)
+                    .then_with(|| b.filed.cmp(&a.filed))
                     .then_with(|| b.accession.cmp(&a.accession))
             });
             line_records.truncate(query.latest);
@@ -53,9 +53,14 @@ fn collect_line_records(
     facts_root: &BTreeMap<String, BTreeMap<String, CompanyFactConcept>>,
     line: StatementLine,
 ) -> Vec<FinancialStatementRecord> {
-    let mut records = Vec::new();
+    // Choose the concept with the freshest reported period (`end`, then `filed`),
+    // breaking ties by curated concept priority so a stale legacy tag never shadows
+    // the concept a company currently reports under.
+    let mut best_by_period: BTreeMap<String, (usize, FinancialStatementRecord)> = BTreeMap::new();
+    let mut unkeyed = Vec::new();
+
     for (taxonomy, concepts) in facts_root {
-        for concept_name in line.concepts {
+        for (priority, concept_name) in line.concepts.iter().enumerate() {
             let Some(concept_data) = concepts.get(*concept_name) else {
                 continue;
             };
@@ -75,7 +80,7 @@ fn collect_line_records(
                     }) {
                         continue;
                     }
-                    records.push(statement_record(
+                    let record = statement_record(
                         query,
                         company.clone(),
                         taxonomy,
@@ -84,14 +89,38 @@ fn collect_line_records(
                         unit,
                         item,
                         line,
-                    ));
+                    );
+                    if let Some(end) = record.end.clone() {
+                        let key = format!("{end}|{unit}");
+                        let replace = match best_by_period.get(&key) {
+                            None => true,
+                            Some((best_priority, best_rec)) => {
+                                let rec_rank = (
+                                    record.filed.as_deref().unwrap_or(""),
+                                    record.accession.as_deref().unwrap_or(""),
+                                );
+                                let best_rank = (
+                                    best_rec.filed.as_deref().unwrap_or(""),
+                                    best_rec.accession.as_deref().unwrap_or(""),
+                                );
+                                priority < *best_priority && rec_rank >= best_rank
+                                    || rec_rank > best_rank
+                            }
+                        };
+                        if replace {
+                            best_by_period.insert(key, (priority, record));
+                        }
+                    } else {
+                        unkeyed.push(record);
+                    }
                 }
-            }
-            if !records.is_empty() {
-                return records;
             }
         }
     }
+
+    let mut records: Vec<FinancialStatementRecord> =
+        best_by_period.into_values().map(|(_, rec)| rec).collect();
+    records.extend(unkeyed);
     records
 }
 
@@ -337,5 +366,70 @@ mod tests {
             "cashflow"
         );
         assert!(statement_lines("all").unwrap().len() > 40);
+    }
+
+    #[test]
+    fn prefers_fresher_concept_over_stale_higher_priority_tag() {
+        let mut us_gaap = BTreeMap::new();
+        us_gaap.insert(
+            "RevenueFromContractWithCustomerExcludingAssessedTax".to_string(),
+            CompanyFactConcept {
+                label: Some("Old Revenue".to_string()),
+                description: None,
+                units: BTreeMap::from([(
+                    "USD".to_string(),
+                    vec![CompanyFactValue {
+                        val: serde_json::json!(26_914_000_000_i64),
+                        fy: Some(2022),
+                        fp: Some("FY".to_string()),
+                        form: Some("10-K".to_string()),
+                        filed: Some("2022-03-18".to_string()),
+                        start: Some("2021-02-01".to_string()),
+                        end: Some("2022-01-30".to_string()),
+                        frame: None,
+                        accn: Some("0001045810-22-000036".to_string()),
+                    }],
+                )]),
+            },
+        );
+        us_gaap.insert(
+            "Revenues".to_string(),
+            CompanyFactConcept {
+                label: Some("Current Revenue".to_string()),
+                description: None,
+                units: BTreeMap::from([(
+                    "USD".to_string(),
+                    vec![CompanyFactValue {
+                        val: serde_json::json!(215_938_000_000_i64),
+                        fy: Some(2026),
+                        fp: Some("FY".to_string()),
+                        form: Some("10-K".to_string()),
+                        filed: Some("2026-02-25".to_string()),
+                        start: Some("2025-01-27".to_string()),
+                        end: Some("2026-01-25".to_string()),
+                        frame: None,
+                        accn: Some("0001045810-26-000021".to_string()),
+                    }],
+                )]),
+            },
+        );
+        let facts_root = BTreeMap::from([("us-gaap".to_string(), us_gaap)]);
+        let query = StatementQuery {
+            cik: 1045810,
+            statement: "income".to_string(),
+            form: Some("10-K".to_string()),
+            unit: None,
+            latest: 2,
+        };
+        let rev_line = statement_lines("income").unwrap()[0];
+        let mut records =
+            collect_line_records(&query, Some("NVIDIA".to_string()), &facts_root, rev_line);
+        records.sort_by(|a, b| b.end.cmp(&a.end).then_with(|| b.filed.cmp(&a.filed)));
+        assert_eq!(records[0].concept, "us-gaap:Revenues");
+        assert_eq!(records[0].end.as_deref(), Some("2026-01-25"));
+        assert_eq!(
+            records[1].concept,
+            "us-gaap:RevenueFromContractWithCustomerExcludingAssessedTax"
+        );
     }
 }
