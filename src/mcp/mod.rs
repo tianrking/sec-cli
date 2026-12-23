@@ -17,11 +17,12 @@ use tokio::{
 use crate::sec::{SecClient, find_matches, supported_parsers};
 
 use args::{
-    agent_pack_query, company_report_query, daily_query, document_query, document_read_query,
-    efts_query, eightk_exhibit_query, eightk_query, fact_query, filing_query, foreign_query,
-    form4_query, fund_query, health_score_query, ixbrl_query, metrics_query, parse_query,
-    prospectus_query, proxy_query, report_kind, report_query, schedule13_query, search_inputs,
-    section_query, statement_query, stitch_query, table_query, thirteenf_query,
+    agent_pack_query, company_report_query, compare_query, daily_query, dcf_query, diff_query,
+    document_query, document_read_query, efts_query, eightk_exhibit_query, eightk_query,
+    fact_query, filing_query, foreign_query, form4_query, fund_query, health_score_query,
+    ixbrl_query, metrics_query, parse_query, prospectus_query, proxy_query, report_kind,
+    report_query, schedule13_query, search_inputs, section_query, statement_query, stitch_query,
+    table_query, thirteenf_query, verify_query,
 };
 pub use protocol::DEFAULT_MAX_REPLY_BYTES;
 use protocol::{
@@ -167,6 +168,14 @@ async fn call_tool(client: &SecClient, name: &str, args: &Value) -> Result<Value
         "sec_agent_pack" => json!(
             client
                 .agent_pack(agent_pack_query(client, args).await?)
+                .await?
+        ),
+        "sec_diff" => json!(client.diff_filings(diff_query(client, args).await?).await?),
+        "sec_compare" => json!(client.compare_companies(compare_query(args)?).await?),
+        "sec_dcf" => json!(client.dcf_valuation(dcf_query(client, args).await?).await?),
+        "sec_verify" => json!(
+            client
+                .verify_claims(verify_query(client, args).await?)
                 .await?
         ),
         "sec_ixbrl" => json!(

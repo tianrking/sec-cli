@@ -1,18 +1,19 @@
 use anyhow::{Context, Result};
 use chrono::Utc;
 use sec_cli::sec::{
-    AgentPackQuery, ArchiveQuery, CompanyReportQuery, DailyIndexQuery, EftsSearchQuery,
-    EightKExhibitQuery, ExportFormat, FactQuery, FilingQuery, ForeignIssuerQuery,
-    FundDisclosureQuery, HealthScoreQuery, HtmlTableQuery, InlineXbrlQuery, MetricsQuery,
-    ProspectusQuery, ProxyQuery, SecClient, StatementQuery, StatementStitchQuery,
-    XbrlCalculationQuery, XbrlLinkbaseQuery, XbrlStatementQuery, XbrlTreeQuery,
+    AgentPackQuery, ArchiveQuery, CompanyReportQuery, CompareQuery, DailyIndexQuery, DcfQuery,
+    EftsSearchQuery, EightKExhibitQuery, ExportFormat, FactQuery, FilingDiffQuery, FilingQuery,
+    ForeignIssuerQuery, FundDisclosureQuery, HealthScoreQuery, HtmlTableQuery, InlineXbrlQuery,
+    MetricsQuery, NumericClaim, ProspectusQuery, ProxyQuery, SecClient, StatementQuery,
+    StatementStitchQuery, VerifyQuery, XbrlCalculationQuery, XbrlLinkbaseQuery, XbrlStatementQuery,
+    XbrlTreeQuery,
     daily::latest_sec_index_date,
     efts::{parse_forms, require_query},
     export_records, print_records,
 };
 
 use super::{
-    agent_args::AgentPackArgs,
+    agent_args::{AgentPackArgs, CompareArgs, DcfArgs, DiffArgs, VerifyArgs},
     analysis_args::{
         MetricsArgs, ScoresArgs, StatementsArgs, StitchArgs, XbrlCalcArgs, XbrlLinkbaseArgs,
         XbrlStatementArgs, XbrlTreeArgs,
@@ -236,6 +237,82 @@ pub(super) async fn agent_pack(client: &SecClient, args: AgentPackArgs) -> Resul
         })
         .await?;
     print_records(&[record], output)
+}
+
+pub(super) async fn diff(client: &SecClient, args: DiffArgs) -> Result<()> {
+    let output = output_mode(args.jsonl, args.pretty);
+    let cik = resolve_cik(client, args.ticker.as_deref(), args.cik).await?;
+    let report = client
+        .diff_filings(FilingDiffQuery {
+            cik,
+            form: args.form,
+            current_accession: args.current,
+            previous_accession: args.previous,
+            sections: args.sections,
+            section_limit_bytes: args.section_limit_bytes,
+            max_changes_per_section: args.max_changes,
+            include_amends: args.include_amends,
+        })
+        .await?;
+    print_records(&[report], output)
+}
+
+pub(super) async fn compare(client: &SecClient, args: CompareArgs) -> Result<()> {
+    let output = output_mode(args.jsonl, args.pretty);
+    let form = match args.form.trim().to_ascii_lowercase().as_str() {
+        "all" => None,
+        "annual" => Some("10-K".to_string()),
+        "quarterly" => Some("10-Q".to_string()),
+        _ => Some(args.form),
+    };
+    let report = client
+        .compare_companies(CompareQuery {
+            tickers: args.tickers,
+            form,
+            unit: args.unit,
+            metrics: args.metrics,
+        })
+        .await?;
+    print_records(&[report], output)
+}
+
+pub(super) async fn dcf(client: &SecClient, args: DcfArgs) -> Result<()> {
+    let output = output_mode(args.jsonl, args.pretty);
+    let cik = resolve_cik(client, args.ticker.as_deref(), args.cik).await?;
+    let report = client
+        .dcf_valuation(DcfQuery {
+            cik,
+            form: Some(args.form),
+            fcf: args.fcf,
+            cash: args.cash,
+            total_debt: args.total_debt,
+            shares: args.shares,
+            growth_rate: args.growth_rate,
+            terminal_growth: args.terminal_growth,
+            discount_rate: args.discount_rate,
+            years: args.years,
+        })
+        .await?;
+    print_records(&[report], output)
+}
+
+pub(super) async fn verify(client: &SecClient, args: VerifyArgs) -> Result<()> {
+    let output = output_mode(args.jsonl, args.pretty);
+    let cik = resolve_cik(client, args.ticker.as_deref(), args.cik).await?;
+    let claims: Vec<NumericClaim> = match args.claims_json {
+        Some(raw) => serde_json::from_str(&raw).context("invalid --claims-json payload")?,
+        None => Vec::new(),
+    };
+    let report = client
+        .verify_claims(VerifyQuery {
+            cik,
+            form: Some(args.form),
+            text: args.text,
+            claims,
+            tolerance_bps: args.tolerance_bps,
+        })
+        .await?;
+    print_records(&[report], output)
 }
 
 pub(super) async fn xbrl_links(client: &SecClient, args: XbrlLinkbaseArgs) -> Result<()> {

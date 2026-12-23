@@ -163,10 +163,19 @@ pub struct ArchiveDocumentRecord {
 }
 
 #[derive(Debug, Serialize)]
+pub struct AgentNextCall {
+    pub tool: String,
+    pub arguments: Value,
+    pub reason: String,
+}
+
+#[derive(Debug, Serialize)]
 pub struct AgentPackRecord {
     pub cik: u64,
     pub form: String,
     pub latest: usize,
+    pub status: String,
+    pub warnings: Vec<String>,
     pub sections_requested: Vec<String>,
     pub filing_count: usize,
     pub section_count: usize,
@@ -178,6 +187,7 @@ pub struct AgentPackRecord {
     pub scores: Vec<super::metrics::HealthScoreRecord>,
     pub source_urls: Vec<String>,
     pub next_commands: Vec<String>,
+    pub next_calls: Vec<AgentNextCall>,
 }
 
 #[derive(Debug, Serialize)]

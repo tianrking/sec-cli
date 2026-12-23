@@ -2,12 +2,15 @@ pub mod agent;
 pub mod archive;
 pub mod client;
 pub mod company;
+pub mod compare;
 pub mod concepts;
 pub mod daily;
+pub mod diff;
 pub mod documents;
 pub mod edgar;
 pub mod efts;
 pub mod export;
+pub mod finance;
 pub mod foreign;
 pub mod funds;
 pub mod http;
@@ -32,8 +35,14 @@ pub(crate) mod utils;
 pub mod xbrl;
 
 pub use client::SecClient;
+pub use compare::{CompareCompanyRecord, CompareQuery, CompareReport};
+pub use diff::{FilingDiffQuery, FilingDiffReport, ParagraphChange, SectionDiffRecord};
 pub use edgar::accession_text_url;
 pub use export::{ExportFormat, export_records};
+pub use finance::{
+    DcfInputs, DcfQuery, DcfReport, NumericClaim, VerifyQuery, VerifyReport, compute_dcf,
+    extract_claims_from_text, verify_claims_against_records,
+};
 pub use models::StitchedStatementRecord;
 pub use models::{
     AgentPackQuery, ArchiveManifestRecord, ArchiveQuery, CompanyReportQuery, DailyIndexQuery,

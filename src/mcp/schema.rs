@@ -63,9 +63,35 @@ pub fn tools() -> Vec<Value> {
         ),
         tool(
             "sec_agent_pack",
-            "Build a source-backed research packet with filings, sections, metrics, scores, source URLs, and next commands.",
+            "Build a source-backed research packet with filings, sections, metrics, scores, status, warnings, source URLs, and next calls.",
             company_schema(
                 json!({"form":{"type":"string"},"latest":{"type":"integer"},"sections":{"type":["string","array"],"items":{"type":"string"}},"section_limit_bytes":{"type":"integer"},"metrics_latest":{"type":"integer"}}),
+            ),
+        ),
+        tool(
+            "sec_diff",
+            "Compare the latest two 10-K/10-Q filings (or explicit accessions) for added/removed/modified narrative paragraphs plus metric and score deltas.",
+            company_schema(
+                json!({"form":{"type":"string"},"current":{"type":"string"},"previous":{"type":"string"},"sections":{"type":["string","array"],"items":{"type":"string"}},"section_limit_bytes":{"type":"integer"},"max_changes":{"type":"integer"},"include_amends":{"type":"boolean"}}),
+            ),
+        ),
+        tool(
+            "sec_compare",
+            "Compare standardized financial metrics and health scores side-by-side across multiple tickers with fact_id and source_url provenance.",
+            json!({"type":"object","properties":{"tickers":{"type":["string","array"],"items":{"type":"string"}},"form":{"type":"string"},"unit":{"type":"string"},"metrics":{"type":["string","array"],"items":{"type":"string"}}},"required":["tickers"],"additionalProperties":false}),
+        ),
+        tool(
+            "sec_dcf",
+            "Run a deterministic DCF valuation (WACC, terminal value, EV, equity value, implied share price, 3x3 sensitivity) seeded from SEC facts with observed vs assumed provenance.",
+            company_schema(
+                json!({"form":{"type":"string"},"fcf":{"type":"number"},"cash":{"type":"number"},"total_debt":{"type":"number"},"shares":{"type":"number"},"growth_rate":{"type":"number"},"terminal_growth":{"type":"number"},"discount_rate":{"type":"number"},"years":{"type":"integer"}}),
+            ),
+        ),
+        tool(
+            "sec_verify",
+            "Verify numeric claims in free text (English or Chinese) or structured claims JSON against SEC-derived facts and metrics.",
+            company_schema(
+                json!({"form":{"type":"string"},"text":{"type":"string"},"claims":{"type":"array","items":{"type":"object"}},"tolerance_bps":{"type":"number"}}),
             ),
         ),
         tool(
@@ -275,6 +301,10 @@ mod tests {
             "sec_efts",
             "sec_scores",
             "sec_agent_pack",
+            "sec_diff",
+            "sec_compare",
+            "sec_dcf",
+            "sec_verify",
             "sec_stitch",
             "sec_ixbrl",
             "sec_tables",

@@ -1,7 +1,7 @@
 use chrono::NaiveDate;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
-use super::agent_args::AgentPackArgs;
+use super::agent_args::{AgentPackArgs, CompareArgs, DcfArgs, DiffArgs, VerifyArgs};
 use super::analysis_args::{
     MetricsArgs, ScoresArgs, StatementsArgs, StitchArgs, XbrlCalcArgs, XbrlLinkbaseArgs,
     XbrlStatementArgs, XbrlTreeArgs,
@@ -60,6 +60,14 @@ pub(crate) enum Command {
     /// Build an agent-ready source-backed research packet.
     #[command(name = "agent-pack", alias = "pack")]
     AgentPack(AgentPackArgs),
+    /// Compare the latest two 10-K/10-Q filings (narrative section diffs + metric/score deltas).
+    Diff(DiffArgs),
+    /// Compare standardized metrics and health scores across multiple peer tickers.
+    Compare(CompareArgs),
+    /// Run a deterministic DCF valuation seeded from SEC facts with sensitivity grid.
+    Dcf(DcfArgs),
+    /// Verify numeric claims in a draft summary against SEC-derived facts and metrics.
+    Verify(VerifyArgs),
     /// Stream Inline XBRL facts from primary filing HTML.
     Ixbrl(InlineXbrlArgs),
     /// Parse XBRL linkbase relationships from EX-101 PRE/CAL/DEF/LAB/SCH documents.

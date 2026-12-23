@@ -81,6 +81,52 @@ pub(super) struct AgentPackParams {
 }
 
 #[derive(Deserialize)]
+pub(super) struct DiffParams {
+    pub(super) ticker: Option<String>,
+    pub(super) cik: Option<u64>,
+    pub(super) form: Option<String>,
+    pub(super) current: Option<String>,
+    pub(super) previous: Option<String>,
+    pub(super) sections: Option<String>,
+    pub(super) section_limit_bytes: Option<usize>,
+    pub(super) max_changes: Option<usize>,
+    pub(super) include_amends: Option<bool>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct CompareParams {
+    pub(super) tickers: String,
+    pub(super) form: Option<String>,
+    pub(super) unit: Option<String>,
+    pub(super) metrics: Option<String>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct DcfParams {
+    pub(super) ticker: Option<String>,
+    pub(super) cik: Option<u64>,
+    pub(super) form: Option<String>,
+    pub(super) fcf: Option<f64>,
+    pub(super) cash: Option<f64>,
+    pub(super) total_debt: Option<f64>,
+    pub(super) shares: Option<f64>,
+    pub(super) growth_rate: Option<f64>,
+    pub(super) terminal_growth: Option<f64>,
+    pub(super) discount_rate: Option<f64>,
+    pub(super) years: Option<usize>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct VerifyBody {
+    pub(super) ticker: Option<String>,
+    pub(super) cik: Option<u64>,
+    pub(super) form: Option<String>,
+    pub(super) text: Option<String>,
+    pub(super) claims: Option<Vec<crate::sec::NumericClaim>>,
+    pub(super) tolerance_bps: Option<f64>,
+}
+
+#[derive(Deserialize)]
 pub(super) struct CompanyReportParams {
     pub(super) ticker: Option<String>,
     pub(super) cik: Option<u64>,

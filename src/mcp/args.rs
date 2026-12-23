@@ -3,12 +3,12 @@ use chrono::{NaiveDate, Utc};
 use serde_json::Value;
 
 use crate::sec::{
-    AgentPackQuery, CompanyReportQuery, DailyIndexQuery, DocumentQuery, DocumentReadQuery,
-    EftsSearchQuery, EightKExhibitQuery, EightKQuery, FactQuery, FilingQuery, ForeignIssuerQuery,
-    Form4Query, FundDisclosureQuery, HealthScoreQuery, HtmlTableQuery, InlineXbrlQuery,
-    MetricsQuery, ParseQuery, ProspectusQuery, ProxyQuery, ReportKind, ReportQuery,
-    Schedule13Query, SearchQuery, SecClient, SectionQuery, StatementQuery, StatementStitchQuery,
-    ThirteenFQuery,
+    AgentPackQuery, CompanyReportQuery, CompareQuery, DailyIndexQuery, DcfQuery, DocumentQuery,
+    DocumentReadQuery, EftsSearchQuery, EightKExhibitQuery, EightKQuery, FactQuery,
+    FilingDiffQuery, FilingQuery, ForeignIssuerQuery, Form4Query, FundDisclosureQuery,
+    HealthScoreQuery, HtmlTableQuery, InlineXbrlQuery, MetricsQuery, NumericClaim, ParseQuery,
+    ProspectusQuery, ProxyQuery, ReportKind, ReportQuery, Schedule13Query, SearchQuery, SecClient,
+    SectionQuery, StatementQuery, StatementStitchQuery, ThirteenFQuery, VerifyQuery,
     daily::latest_sec_index_date,
     efts::{parse_forms, require_query},
 };
@@ -103,6 +103,76 @@ pub async fn agent_pack_query(client: &SecClient, args: &Value) -> Result<AgentP
         section_limit_bytes: optional_usize(args, "section_limit_bytes").or(Some(20_000)),
         metrics_latest: optional_usize(args, "metrics_latest").unwrap_or(4),
     })
+}
+
+pub async fn diff_query(client: &SecClient, args: &Value) -> Result<FilingDiffQuery> {
+    Ok(FilingDiffQuery {
+        cik: resolve_cik(client, args).await?,
+        form: optional_string(args, "form").unwrap_or_else(|| "10-K".to_string()),
+        current_accession: optional_string(args, "current"),
+        previous_accession: optional_string(args, "previous"),
+        sections: sections(args),
+        section_limit_bytes: optional_usize(args, "section_limit_bytes").unwrap_or(40_000),
+        max_changes_per_section: optional_usize(args, "max_changes").unwrap_or(25),
+        include_amends: optional_bool(args, "include_amends").unwrap_or(false),
+    })
+}
+
+pub fn compare_query(args: &Value) -> Result<CompareQuery> {
+    let tickers = string_array_or_csv(args, "tickers");
+    if tickers.is_empty() {
+        return Err(anyhow!("missing required argument 'tickers'"));
+    }
+    let form = match optional_string(args, "form")
+        .unwrap_or_else(|| "10-K".to_string())
+        .to_ascii_lowercase()
+        .as_str()
+    {
+        "all" => None,
+        "annual" => Some("10-K".to_string()),
+        "quarterly" => Some("10-Q".to_string()),
+        other => Some(other.to_ascii_uppercase()),
+    };
+    Ok(CompareQuery {
+        tickers,
+        form,
+        unit: optional_string(args, "unit"),
+        metrics: string_array_or_csv(args, "metrics"),
+    })
+}
+
+pub async fn dcf_query(client: &SecClient, args: &Value) -> Result<DcfQuery> {
+    Ok(DcfQuery {
+        cik: resolve_cik(client, args).await?,
+        form: Some(optional_string(args, "form").unwrap_or_else(|| "10-K".to_string())),
+        fcf: optional_f64(args, "fcf"),
+        cash: optional_f64(args, "cash"),
+        total_debt: optional_f64(args, "total_debt"),
+        shares: optional_f64(args, "shares"),
+        growth_rate: optional_f64(args, "growth_rate"),
+        terminal_growth: optional_f64(args, "terminal_growth").unwrap_or(0.025),
+        discount_rate: optional_f64(args, "discount_rate").unwrap_or(0.10),
+        years: optional_usize(args, "years").unwrap_or(5),
+    })
+}
+
+pub async fn verify_query(client: &SecClient, args: &Value) -> Result<VerifyQuery> {
+    let claims: Vec<NumericClaim> = match args.get("claims") {
+        Some(value) => serde_json::from_value(value.clone())
+            .map_err(|error| anyhow!("invalid 'claims' array: {error}"))?,
+        None => Vec::new(),
+    };
+    Ok(VerifyQuery {
+        cik: resolve_cik(client, args).await?,
+        form: Some(optional_string(args, "form").unwrap_or_else(|| "10-K".to_string())),
+        text: optional_string(args, "text"),
+        claims,
+        tolerance_bps: optional_f64(args, "tolerance_bps").unwrap_or(100.0),
+    })
+}
+
+fn optional_f64(args: &Value, key: &str) -> Option<f64> {
+    args.get(key).and_then(Value::as_f64)
 }
 
 pub async fn ixbrl_query(client: &SecClient, args: &Value) -> Result<InlineXbrlQuery> {
