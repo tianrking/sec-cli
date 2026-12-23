@@ -225,7 +225,15 @@ pub fn tools() -> Vec<Value> {
     ]
 }
 
-fn tool(name: &str, description: &str, input_schema: Value) -> Value {
+fn tool(name: &str, description: &str, mut input_schema: Value) -> Value {
+    if let Some(props) = input_schema
+        .get_mut("properties")
+        .and_then(Value::as_object_mut)
+    {
+        props
+            .entry("max_reply_bytes".to_string())
+            .or_insert_with(|| json!({"type": "integer", "description": "Maximum UTF-8 reply bytes before truncation (default 32768)."}));
+    }
     json!({
         "name": name,
         "description": description,

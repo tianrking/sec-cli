@@ -1,5 +1,5 @@
 use chrono::NaiveDate;
-use clap::{Args, ValueEnum};
+use clap::{Args, Subcommand, ValueEnum};
 use sec_cli::sec::OutputMode;
 
 #[derive(Args, Debug)]
@@ -75,4 +75,35 @@ pub(crate) struct ServeArgs {
 }
 
 #[derive(Args, Debug)]
-pub(crate) struct McpArgs {}
+pub(crate) struct McpArgs {
+    /// Run optional HTTP Streamable MCP mode on host:port (loopback default recommended, e.g. 127.0.0.1:8717).
+    #[arg(long)]
+    pub(crate) listen: Option<String>,
+    /// Optional exact CORS origin allowed in HTTP MCP mode (never '*').
+    #[arg(long)]
+    pub(crate) cors_origin: Option<String>,
+    /// Default maximum UTF-8 reply bytes for MCP tool results.
+    #[arg(long, default_value_t = sec_cli::mcp::DEFAULT_MAX_REPLY_BYTES)]
+    pub(crate) max_reply_bytes: usize,
+    #[command(subcommand)]
+    pub(crate) command: Option<McpCommand>,
+}
+
+#[derive(Subcommand, Debug)]
+pub(crate) enum McpCommand {
+    /// Auto-detect and configure MCP clients (Claude Code, Claude Desktop, Cursor, OpenCode, Antigravity).
+    Setup(McpSetupArgs),
+}
+
+#[derive(Args, Debug)]
+pub(crate) struct McpSetupArgs {
+    /// Preview planned changes without modifying any client config file.
+    #[arg(long)]
+    pub(crate) print: bool,
+    /// Overwrite an existing conflicting sec-cli entry (after creating a .bak backup).
+    #[arg(long)]
+    pub(crate) force: bool,
+    /// Comma-separated client list (claude-code,claude-desktop,cursor,opencode,antigravity).
+    #[arg(long, value_delimiter = ',')]
+    pub(crate) clients: Vec<String>,
+}

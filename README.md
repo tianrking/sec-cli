@@ -3,8 +3,8 @@
 Agent-ready SEC EDGAR parser and query CLI, powered by Rust.
 
 [![Rust](https://img.shields.io/badge/Rust-2024-orange)](https://www.rust-lang.org/)
-[![CI](https://github.com/okloorcl/sec-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/okloorcl/sec-cli/actions/workflows/ci.yml)
-[![Release](https://github.com/okloorcl/sec-cli/actions/workflows/release.yml/badge.svg)](https://github.com/okloorcl/sec-cli/actions/workflows/release.yml)
+[![CI](https://github.com/tianrking/sec-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/tianrking/sec-cli/actions/workflows/ci.yml)
+[![Release](https://github.com/tianrking/sec-cli/actions/workflows/release.yml/badge.svg)](https://github.com/tianrking/sec-cli/actions/workflows/release.yml)
 [![SEC EDGAR](https://img.shields.io/badge/Data-SEC%20EDGAR-blue)](https://www.sec.gov/edgar)
 [![Output](https://img.shields.io/badge/Output-JSON%20%7C%20CSV%20%7C%20Parquet-green)](#output-modes)
 [![Agent Ready](https://img.shields.io/badge/Agent-ready-111827)](#agent-workflows)
@@ -325,7 +325,7 @@ See `docs/ARCHITECTURE.md` for the longer-term architecture.
 For normal use, download a prebuilt binary from the latest GitHub Release. You
 do not need Rust or Cargo unless you are developing sec-cli itself.
 
-Release page: <https://github.com/okloorcl/sec-cli/releases/latest>
+Release page: <https://github.com/tianrking/sec-cli/releases/latest>
 
 | Platform | Architecture | Release asset |
 | --- | --- | --- |
@@ -340,7 +340,7 @@ macOS Apple Silicon:
 
 ```bash
 curl -L -o sec-cli.tar.gz \
-  https://github.com/okloorcl/sec-cli/releases/latest/download/sec-cli-aarch64-apple-darwin.tar.gz
+  https://github.com/tianrking/sec-cli/releases/latest/download/sec-cli-aarch64-apple-darwin.tar.gz
 tar -xzf sec-cli.tar.gz
 sudo mv sec-cli-aarch64-apple-darwin/sec /usr/local/bin/sec
 sec --help
@@ -350,7 +350,7 @@ Linux amd64:
 
 ```bash
 curl -L -o sec-cli.tar.gz \
-  https://github.com/okloorcl/sec-cli/releases/latest/download/sec-cli-x86_64-unknown-linux-gnu.tar.gz
+  https://github.com/tianrking/sec-cli/releases/latest/download/sec-cli-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf sec-cli.tar.gz
 sudo mv sec-cli-x86_64-unknown-linux-gnu/sec /usr/local/bin/sec
 sec --help
@@ -360,7 +360,7 @@ Windows PowerShell:
 
 ```powershell
 Invoke-WebRequest `
-  -Uri https://github.com/okloorcl/sec-cli/releases/latest/download/sec-cli-x86_64-pc-windows-msvc.zip `
+  -Uri https://github.com/tianrking/sec-cli/releases/latest/download/sec-cli-x86_64-pc-windows-msvc.zip `
   -OutFile sec-cli.zip
 Expand-Archive sec-cli.zip -DestinationPath .
 .\sec-cli-x86_64-pc-windows-msvc\sec.exe --help

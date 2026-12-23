@@ -35,6 +35,20 @@ pub(crate) async fn run() -> Result<()> {
             handle_config(args.command.clone())?;
             return Ok(());
         }
+        Command::Mcp(args) => {
+            if let Some(super::monitoring_args::McpCommand::Setup(setup_args)) = &args.command {
+                let report = sec_cli::mcp::setup::run_setup(sec_cli::mcp::setup::SetupOptions {
+                    print_only: setup_args.print,
+                    force: setup_args.force,
+                    clients: setup_args.clients.clone(),
+                    identity: cli.identity.clone(),
+                    cache_dir: cli.cache_dir.clone(),
+                    binary_path: None,
+                })?;
+                println!("{}", serde_json::to_string_pretty(&report)?);
+                return Ok(());
+            }
+        }
         _ => {}
     }
 
@@ -388,8 +402,18 @@ pub(crate) async fn run() -> Result<()> {
         Command::Serve(args) => {
             sec_cli::server::serve(client, args.host, args.port).await?;
         }
-        Command::Mcp(_) => {
-            sec_cli::mcp::serve_stdio(client).await?;
+        Command::Mcp(args) => {
+            if let Some(listen) = args.listen {
+                sec_cli::mcp::http::serve_http(
+                    client,
+                    listen,
+                    args.cors_origin,
+                    args.max_reply_bytes,
+                )
+                .await?;
+            } else {
+                sec_cli::mcp::serve_stdio(client, args.max_reply_bytes).await?;
+            }
         }
         Command::Completions(_) | Command::Config(_) => unreachable!("handled before client init"),
     }

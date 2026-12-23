@@ -3,8 +3,8 @@
 面向 AI Agent 和金融分析自动化的 SEC EDGAR 高速解析 CLI，Rust 实现。
 
 [![Rust](https://img.shields.io/badge/Rust-2024-orange)](https://www.rust-lang.org/)
-[![CI](https://github.com/okloorcl/sec-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/okloorcl/sec-cli/actions/workflows/ci.yml)
-[![Release](https://github.com/okloorcl/sec-cli/actions/workflows/release.yml/badge.svg)](https://github.com/okloorcl/sec-cli/actions/workflows/release.yml)
+[![CI](https://github.com/tianrking/sec-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/tianrking/sec-cli/actions/workflows/ci.yml)
+[![Release](https://github.com/tianrking/sec-cli/actions/workflows/release.yml/badge.svg)](https://github.com/tianrking/sec-cli/actions/workflows/release.yml)
 [![SEC EDGAR](https://img.shields.io/badge/Data-SEC%20EDGAR-blue)](https://www.sec.gov/edgar)
 [![Output](https://img.shields.io/badge/Output-JSON%20%7C%20CSV%20%7C%20Parquet-green)](#输出模式)
 [![Agent Ready](https://img.shields.io/badge/Agent-ready-111827)](#agent-工作流)
@@ -312,7 +312,7 @@ sec 13f-diff --ticker BRK-B --limit 20 --pretty
 
 普通使用直接下载 GitHub 最新 Release 里编译好的二进制，不需要安装 Rust，也不需要用 Cargo。
 
-Release 页面：<https://github.com/okloorcl/sec-cli/releases/latest>
+Release 页面：<https://github.com/tianrking/sec-cli/releases/latest>
 
 | 平台 | 架构 | Release 资产 |
 | --- | --- | --- |
@@ -327,7 +327,7 @@ macOS Apple Silicon：
 
 ```bash
 curl -L -o sec-cli.tar.gz \
-  https://github.com/okloorcl/sec-cli/releases/latest/download/sec-cli-aarch64-apple-darwin.tar.gz
+  https://github.com/tianrking/sec-cli/releases/latest/download/sec-cli-aarch64-apple-darwin.tar.gz
 tar -xzf sec-cli.tar.gz
 sudo mv sec-cli-aarch64-apple-darwin/sec /usr/local/bin/sec
 sec --help
@@ -337,7 +337,7 @@ Linux amd64：
 
 ```bash
 curl -L -o sec-cli.tar.gz \
-  https://github.com/okloorcl/sec-cli/releases/latest/download/sec-cli-x86_64-unknown-linux-gnu.tar.gz
+  https://github.com/tianrking/sec-cli/releases/latest/download/sec-cli-x86_64-unknown-linux-gnu.tar.gz
 tar -xzf sec-cli.tar.gz
 sudo mv sec-cli-x86_64-unknown-linux-gnu/sec /usr/local/bin/sec
 sec --help
@@ -347,7 +347,7 @@ Windows PowerShell：
 
 ```powershell
 Invoke-WebRequest `
-  -Uri https://github.com/okloorcl/sec-cli/releases/latest/download/sec-cli-x86_64-pc-windows-msvc.zip `
+  -Uri https://github.com/tianrking/sec-cli/releases/latest/download/sec-cli-x86_64-pc-windows-msvc.zip `
   -OutFile sec-cli.zip
 Expand-Archive sec-cli.zip -DestinationPath .
 .\sec-cli-x86_64-pc-windows-msvc\sec.exe --help
