@@ -64,6 +64,9 @@ real commands or modules in the repository.
 - [x] Deterministic DCF valuation (`sec dcf` / `/v1/dcf` / `sec_dcf`) with 3×3 sensitivity grid and explicit `observed` vs `assumed` provenance.
 - [x] Anti-hallucination claim verifier (`sec verify` / `/v1/verify` / `sec_verify`) supporting English/Chinese text extraction and structured JSON claims.
 - [x] Offline end-to-end integration tests (`tests/mcp_protocol.rs`, `tests/cli_offline.rs`).
+- [x] Dedicated Markdown/table renderers (`src/sec/present.rs`) for `compare`, `diff`, `dcf` (including 3×3 sensitivity matrix), `verify`, and `timeline` (`--markdown` and `--output table`).
+- [x] `sec verify --file <PATH>` (`-` for stdin), `sec diff --sort-by-impact` / `--min-pct-change`, `sec timeline`, `sec doctor` (`--offline`), and `sec cache stats | prune | clear`.
+- [x] Sanitized SEC fixture regression tests (`tests/fixtures/`, `tests/regressions.rs`).
 - [x] Security posture: `unsafe_code = "deny"`, `panic = "unwind"`, `deny.toml`, and `SECURITY.md`.
 - [x] Typed SEC submissions/companyfacts response DTOs.
 - [x] Mockable LLM resolver and cache-store abstractions.

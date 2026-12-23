@@ -1,0 +1,36 @@
+{
+  "hits": {
+    "total": { "value": 2, "relation": "eq" },
+    "hits": [
+      {
+        "_id": "0001193125-26-134922:sample-ex10_40.htm",
+        "_score": 11.38,
+        "_source": {
+          "ciks": ["0001814215"],
+          "display_names": ["Sample Corp (SMP) (CIK 0001814215)"],
+          "sequence": "2",
+          "file_date": "2026-03-31",
+          "period_ending": "2025-12-31",
+          "form": "10-K",
+          "adsh": "0001193125-26-134922",
+          "file_type": "EX-10.40",
+          "file_description": "EX-10.40"
+        }
+      },
+      {
+        "_id": "0001047469-04-008047:sample-ex14.htm",
+        "_score": 9.1,
+        "_source": {
+          "ciks": ["0001123361"],
+          "display_names": ["Legacy Corp (CIK 0001123361)"],
+          "sequence": 5,
+          "file_date": "2004-03-15",
+          "form": "10-K",
+          "adsh": "0001047469-04-008047",
+          "file_type": "EX-14",
+          "file_description": "EX-14"
+        }
+      }
+    ]
+  }
+}

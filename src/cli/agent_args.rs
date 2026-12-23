@@ -43,8 +43,17 @@ pub(crate) struct DiffArgs {
     pub(crate) section_limit_bytes: usize,
     #[arg(long, default_value_t = 25)]
     pub(crate) max_changes: usize,
+    /// Prioritize high-signal regulatory/financial changes and sort metric deltas by |pct_change|.
+    #[arg(long)]
+    pub(crate) sort_by_impact: bool,
+    /// Filter metric deltas whose absolute relative change is below this decimal ratio (e.g. 0.05 = 5%).
+    #[arg(long)]
+    pub(crate) min_pct_change: Option<f64>,
     #[arg(long)]
     pub(crate) include_amends: bool,
+    /// Render clean human-readable Markdown tables instead of JSON.
+    #[arg(long)]
+    pub(crate) markdown: bool,
     #[arg(long)]
     pub(crate) jsonl: bool,
     #[arg(long)]
@@ -64,6 +73,9 @@ pub(crate) struct CompareArgs {
     /// Optional comma-separated subset of metrics to compare.
     #[arg(long, value_delimiter = ',')]
     pub(crate) metrics: Vec<String>,
+    /// Render clean human-readable Markdown tables instead of JSON.
+    #[arg(long)]
+    pub(crate) markdown: bool,
     #[arg(long)]
     pub(crate) jsonl: bool,
     #[arg(long)]
@@ -87,7 +99,7 @@ pub(crate) struct DcfArgs {
     /// Optional total debt override (USD).
     #[arg(long)]
     pub(crate) total_debt: Option<f64>,
-    /// Optional diluted shares outstanding for per-share implied value.
+    /// Optional diluted shares outstanding override (auto-reads observed shares_diluted when omitted).
     #[arg(long)]
     pub(crate) shares: Option<f64>,
     /// Explicit forecast growth rate (decimal, e.g. 0.12 for 12%).
@@ -102,6 +114,9 @@ pub(crate) struct DcfArgs {
     /// Explicit forecast horizon in years (default 5).
     #[arg(long, default_value_t = 5)]
     pub(crate) years: usize,
+    /// Render clean human-readable Markdown tables instead of JSON.
+    #[arg(long)]
+    pub(crate) markdown: bool,
     #[arg(long)]
     pub(crate) jsonl: bool,
     #[arg(long)]
@@ -119,12 +134,43 @@ pub(crate) struct VerifyArgs {
     /// Free-text summary containing labeled financial figures (EN/ZH) to verify.
     #[arg(long)]
     pub(crate) text: Option<String>,
+    /// Read draft text from a file path, or '-' to read from stdin.
+    #[arg(long)]
+    pub(crate) file: Option<String>,
     /// Optional JSON array of claims: [{"metric":"gross_margin","value":0.75}].
     #[arg(long)]
     pub(crate) claims_json: Option<String>,
     /// Matching tolerance in basis points (default 100 bps = 1%).
     #[arg(long, default_value_t = 100.0)]
     pub(crate) tolerance_bps: f64,
+    /// Render clean human-readable Markdown tables instead of JSON.
+    #[arg(long)]
+    pub(crate) markdown: bool,
+    #[arg(long)]
+    pub(crate) jsonl: bool,
+    #[arg(long)]
+    pub(crate) pretty: bool,
+}
+
+#[derive(Args, Debug)]
+pub(crate) struct TimelineArgs {
+    #[arg(long, conflicts_with = "cik")]
+    pub(crate) ticker: Option<String>,
+    #[arg(long)]
+    pub(crate) cik: Option<u64>,
+    /// Optional comma-separated form filter (defaults to 10-K,10-Q,8-K,4,SC 13D,SC 13G).
+    #[arg(long, value_delimiter = ',')]
+    pub(crate) forms: Vec<String>,
+    /// Only include events filed on or after YYYY-MM-DD.
+    #[arg(long)]
+    pub(crate) since: Option<chrono::NaiveDate>,
+    #[arg(long, default_value_t = 30)]
+    pub(crate) limit: usize,
+    #[arg(long)]
+    pub(crate) include_amends: bool,
+    /// Render clean human-readable Markdown tables instead of JSON.
+    #[arg(long)]
+    pub(crate) markdown: bool,
     #[arg(long)]
     pub(crate) jsonl: bool,
     #[arg(long)]

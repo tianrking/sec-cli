@@ -116,10 +116,13 @@ sec compare --tickers NVDA,AMD,AVGO --form 10-K --pretty
 # 3. 确定性 DCF 估值（自动读取 FCF/现金/债务/稀释股本，输出 3×3 敏感性矩阵与 observed/assumed 来源标签）
 sec dcf --ticker NVDA --discount-rate 0.10 --terminal-growth 0.025 --pretty
 
-# 4. 防幻觉数字核验（支持中英文自由文本或 JSON claims 与官方财报比对）
-sec verify --ticker NVDA --text "毛利率 75.0%, FCF: $60.9B" --pretty
+# 4. 防幻觉数字核验（支持 --text、--file、管道 '-' 或 JSON claims + --markdown 渲染）
+cat report.md | sec verify --ticker NVDA --file - --markdown
 
-# 5. 一键研究包（并发拉取章节、按 10-K/10-Q 匹配口径、返回 status 与结构化 next_calls）
+# 5. 公司事件时间轴（10-K / 10-Q / 8-K / Form 4 / Schedule 13D/G 一条时间线看清）
+sec timeline --ticker NVDA --since 2025-01-01 --limit 20 --markdown
+
+# 6. 一键研究包（并发拉取章节、按 10-K/10-Q 匹配口径、返回 status 与结构化 next_calls）
 sec agent-pack --ticker AAPL --form 10-Q --sections risk-factors,mda --pretty
 ```
 
@@ -167,9 +170,10 @@ sec serve --host 127.0.0.1 --port 8716
 | 领域 | 命令 |
 | --- | --- |
 | **公司与 XBRL** | `filings`, `facts`, `statements`, `stitch`, `metrics`, `scores`, `ixbrl`, `xbrl-links`, `xbrl-tree`, `xbrl-calc`, `xbrl-statement`, `tables`, `company-report` |
-| **研究与核验** | `agent-pack`, `diff`, `compare`, `dcf`, `verify`, `report`, `archive`, `export` |
+| **研究与核验** | `agent-pack`, `diff`, `compare`, `dcf`, `verify`, `timeline`, `report`, `archive`, `export` |
 | **事件与持股** | `8k`, `8k-exhibits`, `form4`, `form4-summary`, `13d` / `13g`, `13f`, `13f-aggregate`, `13f-diff`, `13f-summary`, `resolve` |
 | **发现与专项披露** | `daily`, `efts`, `search`, `section`, `docs`, `doc`, `proxy`, `prospectus`, `foreign`, `fund` |
+| **系统与诊断** | `doctor`, `cache`, `config`, `mcp setup`, `completions`, `serve` |
 
 完整参数说明与用法示例见 [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md)。
 

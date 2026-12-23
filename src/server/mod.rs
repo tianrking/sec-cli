@@ -13,7 +13,7 @@ use axum::{
 };
 use serde_json::json;
 
-use agent::{agent_pack, compare_companies, dcf_valuation, diff_filings, verify_claims};
+use agent::{agent_pack, compare_companies, dcf_valuation, diff_filings, timeline, verify_claims};
 use errors::ApiResult;
 use helpers::*;
 use params::*;
@@ -63,6 +63,7 @@ fn router() -> Router<AppState> {
         .route("/v1/compare", get(compare_companies))
         .route("/v1/dcf", get(dcf_valuation))
         .route("/v1/verify", axum::routing::post(verify_claims))
+        .route("/v1/timeline", get(timeline))
         .route("/v1/company-report", get(company_report))
         .route("/v1/ixbrl", get(ixbrl))
         .route("/v1/sections", get(sections))

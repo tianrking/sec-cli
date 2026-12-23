@@ -57,6 +57,97 @@ impl CacheStore for FileStore {
     }
 }
 
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CacheStats {
+    pub path: String,
+    pub file_count: usize,
+    pub total_bytes: u64,
+    pub dir_mode_octal: Option<String>,
+}
+
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct CacheCleanupResult {
+    pub path: String,
+    pub removed_files: usize,
+    pub reclaimed_bytes: u64,
+}
+
+pub fn cache_stats(root: &Path) -> Result<CacheStats> {
+    if !root.exists() {
+        return Ok(CacheStats {
+            path: root.display().to_string(),
+            file_count: 0,
+            total_bytes: 0,
+            dir_mode_octal: None,
+        });
+    }
+    let mut file_count = 0usize;
+    let mut total_bytes = 0u64;
+    for entry in fs::read_dir(root)? {
+        let entry = entry?;
+        let meta = entry.metadata()?;
+        if meta.is_file() {
+            file_count += 1;
+            total_bytes += meta.len();
+        }
+    }
+    Ok(CacheStats {
+        path: root.display().to_string(),
+        file_count,
+        total_bytes,
+        dir_mode_octal: mode_octal(root),
+    })
+}
+
+pub fn prune_cache(root: &Path, max_age: Duration) -> Result<CacheCleanupResult> {
+    if !root.exists() {
+        return Ok(CacheCleanupResult {
+            path: root.display().to_string(),
+            removed_files: 0,
+            reclaimed_bytes: 0,
+        });
+    }
+    let mut removed_files = 0usize;
+    let mut reclaimed_bytes = 0u64;
+    for entry in fs::read_dir(root)? {
+        let entry = entry?;
+        let path = entry.path();
+        let meta = entry.metadata()?;
+        if meta.is_file() && is_expired(&path, max_age) {
+            let len = meta.len();
+            fs::remove_file(&path)?;
+            removed_files += 1;
+            reclaimed_bytes += len;
+        }
+    }
+    Ok(CacheCleanupResult {
+        path: root.display().to_string(),
+        removed_files,
+        reclaimed_bytes,
+    })
+}
+
+pub fn clear_cache(root: &Path) -> Result<CacheCleanupResult> {
+    prune_cache(root, Duration::ZERO)
+}
+
+pub fn resolve_default_cache_dir(override_dir: Option<PathBuf>) -> PathBuf {
+    override_dir.unwrap_or_else(default_cache_dir)
+}
+
+#[cfg(unix)]
+fn mode_octal(path: &Path) -> Option<String> {
+    use std::os::unix::fs::PermissionsExt;
+    fs::metadata(path)
+        .ok()
+        .map(|meta| format!("{:04o}", meta.permissions().mode() & 0o777))
+}
+
+#[cfg(not(unix))]
+fn mode_octal(_path: &Path) -> Option<String> {
+    None
+}
+
 fn default_cache_dir() -> PathBuf {
     dirs::cache_dir()
         .unwrap_or_else(|| PathBuf::from("."))

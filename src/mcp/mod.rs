@@ -22,7 +22,7 @@ use args::{
     fact_query, filing_query, foreign_query, form4_query, fund_query, health_score_query,
     ixbrl_query, metrics_query, parse_query, prospectus_query, proxy_query, report_kind,
     report_query, schedule13_query, search_inputs, section_query, statement_query, stitch_query,
-    table_query, thirteenf_query, verify_query,
+    table_query, thirteenf_query, timeline_query, verify_query,
 };
 pub use protocol::DEFAULT_MAX_REPLY_BYTES;
 use protocol::{
@@ -188,6 +188,11 @@ async fn call_tool(client: &SecClient, name: &str, args: &Value) -> Result<Value
         "sec_verify" => json!(
             client
                 .verify_claims(verify_query(client, args).await?)
+                .await?
+        ),
+        "sec_timeline" => json!(
+            client
+                .company_timeline(timeline_query(client, args).await?)
                 .await?
         ),
         "sec_ixbrl" => json!(

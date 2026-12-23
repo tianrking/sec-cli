@@ -21,6 +21,7 @@ pub mod models;
 pub mod output;
 pub mod parsers;
 pub mod pipeline;
+pub mod present;
 pub mod prospectus;
 pub mod proxy;
 pub mod registry;
@@ -31,6 +32,7 @@ pub mod sections;
 pub mod statements;
 pub mod storage;
 pub mod tables;
+pub mod timeline;
 pub(crate) mod utils;
 pub mod xbrl;
 
@@ -61,3 +63,8 @@ pub use output::print_records;
 pub use registry::supported_parsers;
 pub use reports::ReportKind;
 pub use search::find_matches;
+pub use storage::{
+    CacheCleanupResult, CacheStats, cache_stats, clear_cache, prune_cache,
+    resolve_default_cache_dir,
+};
+pub use timeline::{TimelineEvent, TimelineQuery, TimelineReport};

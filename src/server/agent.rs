@@ -8,9 +8,14 @@ use super::{
     AppState,
     errors::ApiResult,
     helpers::resolve_cik,
-    params::{AgentPackParams, CompareParams, DcfParams, DiffParams, VerifyBody, sections_list},
+    params::{
+        AgentPackParams, CompareParams, DcfParams, DiffParams, TimelineParams, VerifyBody,
+        sections_list,
+    },
 };
-use crate::sec::{AgentPackQuery, CompareQuery, DcfQuery, FilingDiffQuery, VerifyQuery};
+use crate::sec::{
+    AgentPackQuery, CompareQuery, DcfQuery, FilingDiffQuery, TimelineQuery, VerifyQuery,
+};
 
 pub(super) async fn agent_pack(
     State(state): State<AppState>,
@@ -47,6 +52,8 @@ pub(super) async fn diff_filings(
             section_limit_bytes: params.section_limit_bytes.unwrap_or(40_000),
             max_changes_per_section: params.max_changes.unwrap_or(25),
             include_amends: params.include_amends.unwrap_or(false),
+            sort_by_impact: params.sort_by_impact.unwrap_or(false),
+            min_pct_change: params.min_pct_change,
         })
         .await?;
     Ok(Json(json!(record)))
@@ -135,6 +142,35 @@ pub(super) async fn verify_claims(
             text: body.text,
             claims: body.claims.unwrap_or_default(),
             tolerance_bps: body.tolerance_bps.unwrap_or(100.0),
+        })
+        .await?;
+    Ok(Json(json!(report)))
+}
+
+pub(super) async fn timeline(
+    State(state): State<AppState>,
+    Query(params): Query<TimelineParams>,
+) -> ApiResult<Json<serde_json::Value>> {
+    let cik = resolve_cik(&state.client, params.ticker.as_deref(), params.cik).await?;
+    let forms = params
+        .forms
+        .map(|value| {
+            value
+                .split(',')
+                .map(str::trim)
+                .filter(|part| !part.is_empty())
+                .map(str::to_string)
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+    let report = state
+        .client
+        .company_timeline(TimelineQuery {
+            cik,
+            forms,
+            since: params.since,
+            limit: params.limit.unwrap_or(30),
+            include_amends: params.include_amends.unwrap_or(false),
         })
         .await?;
     Ok(Json(json!(report)))

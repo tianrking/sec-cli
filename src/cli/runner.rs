@@ -35,6 +35,47 @@ pub(crate) async fn run() -> Result<()> {
             handle_config(args.command.clone())?;
             return Ok(());
         }
+        Command::Doctor(args) => {
+            let report = super::doctor::run_doctor(
+                super::system_args::DoctorArgs {
+                    offline: args.offline,
+                },
+                cli.identity.clone(),
+                cli.cache_dir.clone(),
+            )
+            .await?;
+            println!("{}", serde_json::to_string_pretty(&report)?);
+            return Ok(());
+        }
+        Command::Cache(args) => {
+            let root = sec_cli::sec::resolve_default_cache_dir(cli.cache_dir.clone());
+            match &args.command {
+                super::system_args::CacheCommand::Stats => {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&sec_cli::sec::cache_stats(&root)?)?
+                    );
+                }
+                super::system_args::CacheCommand::Prune { max_age_days } => {
+                    let res = sec_cli::sec::prune_cache(
+                        &root,
+                        std::time::Duration::from_secs(max_age_days.saturating_mul(86_400)),
+                    )?;
+                    println!("{}", serde_json::to_string_pretty(&res)?);
+                }
+                super::system_args::CacheCommand::Clear { yes } => {
+                    if !*yes {
+                        bail!(
+                            "refusing to clear cache without --yes (path: {})",
+                            root.display()
+                        );
+                    }
+                    let res = sec_cli::sec::clear_cache(&root)?;
+                    println!("{}", serde_json::to_string_pretty(&res)?);
+                }
+            }
+            return Ok(());
+        }
         Command::Mcp(args) => {
             if let Some(super::monitoring_args::McpCommand::Setup(setup_args)) = &args.command {
                 let report = sec_cli::mcp::setup::run_setup(sec_cli::mcp::setup::SetupOptions {
@@ -99,6 +140,7 @@ pub(crate) async fn run() -> Result<()> {
         Command::Compare(args) => handlers::compare(&client, args).await?,
         Command::Dcf(args) => handlers::dcf(&client, args).await?,
         Command::Verify(args) => handlers::verify(&client, args).await?,
+        Command::Timeline(args) => handlers::timeline(&client, args).await?,
         Command::XbrlLinks(args) => handlers::xbrl_links(&client, args).await?,
         Command::XbrlTree(args) => handlers::xbrl_tree(&client, args).await?,
         Command::XbrlCalc(args) => handlers::xbrl_calc(&client, args).await?,
@@ -419,7 +461,9 @@ pub(crate) async fn run() -> Result<()> {
                 sec_cli::mcp::serve_stdio(client, args.max_reply_bytes).await?;
             }
         }
-        Command::Completions(_) | Command::Config(_) => unreachable!("handled before client init"),
+        Command::Completions(_) | Command::Config(_) | Command::Doctor(_) | Command::Cache(_) => {
+            unreachable!("handled before client init")
+        }
     }
 
     Ok(())

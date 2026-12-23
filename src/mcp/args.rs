@@ -8,7 +8,7 @@ use crate::sec::{
     FilingDiffQuery, FilingQuery, ForeignIssuerQuery, Form4Query, FundDisclosureQuery,
     HealthScoreQuery, HtmlTableQuery, InlineXbrlQuery, MetricsQuery, NumericClaim, ParseQuery,
     ProspectusQuery, ProxyQuery, ReportKind, ReportQuery, Schedule13Query, SearchQuery, SecClient,
-    SectionQuery, StatementQuery, StatementStitchQuery, ThirteenFQuery, VerifyQuery,
+    SectionQuery, StatementQuery, StatementStitchQuery, ThirteenFQuery, TimelineQuery, VerifyQuery,
     daily::latest_sec_index_date,
     efts::{parse_forms, require_query},
 };
@@ -114,6 +114,18 @@ pub async fn diff_query(client: &SecClient, args: &Value) -> Result<FilingDiffQu
         sections: sections(args),
         section_limit_bytes: optional_usize(args, "section_limit_bytes").unwrap_or(40_000),
         max_changes_per_section: optional_usize(args, "max_changes").unwrap_or(25),
+        include_amends: optional_bool(args, "include_amends").unwrap_or(false),
+        sort_by_impact: optional_bool(args, "sort_by_impact").unwrap_or(false),
+        min_pct_change: optional_f64(args, "min_pct_change"),
+    })
+}
+
+pub async fn timeline_query(client: &SecClient, args: &Value) -> Result<TimelineQuery> {
+    Ok(TimelineQuery {
+        cik: resolve_cik(client, args).await?,
+        forms: string_array_or_csv(args, "forms"),
+        since: optional_date(args, "since")?,
+        limit: optional_usize(args, "limit").unwrap_or(30),
         include_amends: optional_bool(args, "include_amends").unwrap_or(false),
     })
 }

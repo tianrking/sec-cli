@@ -90,6 +90,8 @@ pub(super) struct DiffParams {
     pub(super) sections: Option<String>,
     pub(super) section_limit_bytes: Option<usize>,
     pub(super) max_changes: Option<usize>,
+    pub(super) sort_by_impact: Option<bool>,
+    pub(super) min_pct_change: Option<f64>,
     pub(super) include_amends: Option<bool>,
 }
 
@@ -124,6 +126,16 @@ pub(super) struct VerifyBody {
     pub(super) text: Option<String>,
     pub(super) claims: Option<Vec<crate::sec::NumericClaim>>,
     pub(super) tolerance_bps: Option<f64>,
+}
+
+#[derive(Deserialize)]
+pub(super) struct TimelineParams {
+    pub(super) ticker: Option<String>,
+    pub(super) cik: Option<u64>,
+    pub(super) forms: Option<String>,
+    pub(super) since: Option<chrono::NaiveDate>,
+    pub(super) limit: Option<usize>,
+    pub(super) include_amends: Option<bool>,
 }
 
 #[derive(Deserialize)]

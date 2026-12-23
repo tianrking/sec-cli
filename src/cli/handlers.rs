@@ -4,16 +4,16 @@ use sec_cli::sec::{
     AgentPackQuery, ArchiveQuery, CompanyReportQuery, CompareQuery, DailyIndexQuery, DcfQuery,
     EftsSearchQuery, EightKExhibitQuery, ExportFormat, FactQuery, FilingDiffQuery, FilingQuery,
     ForeignIssuerQuery, FundDisclosureQuery, HealthScoreQuery, HtmlTableQuery, InlineXbrlQuery,
-    MetricsQuery, NumericClaim, ProspectusQuery, ProxyQuery, SecClient, StatementQuery,
-    StatementStitchQuery, VerifyQuery, XbrlCalculationQuery, XbrlLinkbaseQuery, XbrlStatementQuery,
-    XbrlTreeQuery,
+    MetricsQuery, NumericClaim, OutputMode, ProspectusQuery, ProxyQuery, SecClient, StatementQuery,
+    StatementStitchQuery, TimelineQuery, VerifyQuery, XbrlCalculationQuery, XbrlLinkbaseQuery,
+    XbrlStatementQuery, XbrlTreeQuery,
     daily::latest_sec_index_date,
     efts::{parse_forms, require_query},
-    export_records, print_records,
+    export_records, present, print_records,
 };
 
 use super::{
-    agent_args::{AgentPackArgs, CompareArgs, DcfArgs, DiffArgs, VerifyArgs},
+    agent_args::{AgentPackArgs, CompareArgs, DcfArgs, DiffArgs, TimelineArgs, VerifyArgs},
     analysis_args::{
         MetricsArgs, ScoresArgs, StatementsArgs, StitchArgs, XbrlCalcArgs, XbrlLinkbaseArgs,
         XbrlStatementArgs, XbrlTreeArgs,
@@ -256,9 +256,16 @@ pub(super) async fn diff(client: &SecClient, args: DiffArgs) -> Result<()> {
             section_limit_bytes: args.section_limit_bytes,
             max_changes_per_section: args.max_changes,
             include_amends: args.include_amends,
+            sort_by_impact: args.sort_by_impact,
+            min_pct_change: args.min_pct_change,
         })
         .await?;
-    print_records(&[report], output)
+    if args.markdown || output == OutputMode::Table {
+        print!("{}", present::render_diff_table(&report));
+        Ok(())
+    } else {
+        print_records(&[report], output)
+    }
 }
 
 pub(super) async fn compare(client: &SecClient, args: CompareArgs) -> Result<()> {
@@ -277,7 +284,12 @@ pub(super) async fn compare(client: &SecClient, args: CompareArgs) -> Result<()>
             metrics: args.metrics,
         })
         .await?;
-    print_records(&[report], output)
+    if args.markdown || output == OutputMode::Table {
+        print!("{}", present::render_compare_table(&report));
+        Ok(())
+    } else {
+        print_records(&[report], output)
+    }
 }
 
 pub(super) async fn dcf(client: &SecClient, args: DcfArgs) -> Result<()> {
@@ -297,7 +309,12 @@ pub(super) async fn dcf(client: &SecClient, args: DcfArgs) -> Result<()> {
             years: args.years,
         })
         .await?;
-    print_records(&[report], output)
+    if args.markdown || output == OutputMode::Table {
+        print!("{}", present::render_dcf_table(&report));
+        Ok(())
+    } else {
+        print_records(&[report], output)
+    }
 }
 
 pub(super) async fn verify(client: &SecClient, args: VerifyArgs) -> Result<()> {
@@ -307,16 +324,59 @@ pub(super) async fn verify(client: &SecClient, args: VerifyArgs) -> Result<()> {
         Some(raw) => serde_json::from_str(&raw).context("invalid --claims-json payload")?,
         None => Vec::new(),
     };
+    let mut text = args.text.unwrap_or_default();
+    if let Some(file_arg) = args.file {
+        let content = if file_arg == "-" {
+            use std::io::Read;
+            let mut buf = String::new();
+            std::io::stdin()
+                .read_to_string(&mut buf)
+                .context("failed to read draft text from stdin")?;
+            buf
+        } else {
+            std::fs::read_to_string(&file_arg)
+                .with_context(|| format!("failed to read draft text from {file_arg}"))?
+        };
+        if !text.is_empty() {
+            text.push('\n');
+        }
+        text.push_str(&content);
+    }
     let report = client
         .verify_claims(VerifyQuery {
             cik,
             form: Some(args.form),
-            text: args.text,
+            text: (!text.trim().is_empty()).then_some(text),
             claims,
             tolerance_bps: args.tolerance_bps,
         })
         .await?;
-    print_records(&[report], output)
+    if args.markdown || output == OutputMode::Table {
+        print!("{}", present::render_verify_table(&report));
+        Ok(())
+    } else {
+        print_records(&[report], output)
+    }
+}
+
+pub(super) async fn timeline(client: &SecClient, args: TimelineArgs) -> Result<()> {
+    let output = output_mode(args.jsonl, args.pretty);
+    let cik = resolve_cik(client, args.ticker.as_deref(), args.cik).await?;
+    let report = client
+        .company_timeline(TimelineQuery {
+            cik,
+            forms: args.forms,
+            since: args.since,
+            limit: args.limit,
+            include_amends: args.include_amends,
+        })
+        .await?;
+    if args.markdown || output == OutputMode::Table {
+        print!("{}", present::render_timeline_table(&report));
+        Ok(())
+    } else {
+        print_records(&[report], output)
+    }
 }
 
 pub(super) async fn xbrl_links(client: &SecClient, args: XbrlLinkbaseArgs) -> Result<()> {

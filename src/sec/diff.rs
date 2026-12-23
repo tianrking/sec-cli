@@ -21,6 +21,8 @@ pub struct FilingDiffQuery {
     pub section_limit_bytes: usize,
     pub max_changes_per_section: usize,
     pub include_amends: bool,
+    pub sort_by_impact: bool,
+    pub min_pct_change: Option<f64>,
 }
 
 #[derive(Debug, Serialize)]
@@ -175,7 +177,7 @@ impl SecClient {
                 urls.insert(sec.source_url.clone());
             }
 
-            section_diffs.push(diff_section_text(
+            let mut sec_diff = diff_section_text(
                 item,
                 cur_sec.as_ref().map(|s| s.title.clone()),
                 prev_sec.as_ref().map(|s| s.title.clone()),
@@ -183,8 +185,19 @@ impl SecClient {
                 prev_sec.as_ref().map(|s| s.content.as_str()).unwrap_or(""),
                 cur_sec.as_ref().map(|s| s.source_url.clone()),
                 prev_sec.as_ref().map(|s| s.source_url.clone()),
-                query.max_changes_per_section,
-            ));
+                if query.sort_by_impact {
+                    query.max_changes_per_section.max(1000)
+                } else {
+                    query.max_changes_per_section
+                },
+            );
+            if query.sort_by_impact {
+                rank_changes_by_impact(&mut sec_diff.changes);
+                sec_diff
+                    .changes
+                    .truncate(query.max_changes_per_section.max(1));
+            }
+            section_diffs.push(sec_diff);
         }
 
         let metrics_form = crate::sec::agent::metrics_form_for_filing_form(&query.form);
@@ -203,7 +216,7 @@ impl SecClient {
             })
         );
 
-        let metric_deltas = match metrics_res {
+        let mut metric_deltas = match metrics_res {
             Ok(records) => {
                 for record in &records {
                     urls.extend(record.source_urls.iter().cloned());
@@ -215,6 +228,18 @@ impl SecClient {
                 Vec::new()
             }
         };
+        if let Some(min_pct) = query.min_pct_change {
+            metric_deltas.retain(|d| d.pct_change.is_some_and(|pct| pct.abs() >= min_pct.abs()));
+        }
+        if query.sort_by_impact {
+            metric_deltas.sort_by(|a, b| {
+                b.pct_change
+                    .map(f64::abs)
+                    .unwrap_or(-1.0)
+                    .partial_cmp(&a.pct_change.map(f64::abs).unwrap_or(-1.0))
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            });
+        }
         let score_deltas = match scores_res {
             Ok(records) => {
                 for record in &records {
@@ -474,6 +499,64 @@ pub fn compute_score_deltas(records: &[HealthScoreRecord]) -> Vec<ScoreDeltaReco
         });
     }
     deltas
+}
+
+fn rank_changes_by_impact(changes: &mut [ParagraphChange]) {
+    changes.sort_by(|a, b| {
+        impact_score(b)
+            .cmp(&impact_score(a))
+            .then_with(|| kind_rank(&a.kind).cmp(&kind_rank(&b.kind)))
+    });
+}
+
+fn kind_rank(kind: &str) -> u8 {
+    match kind {
+        "added" => 0,
+        "removed" => 1,
+        _ => 2,
+    }
+}
+
+fn impact_score(change: &ParagraphChange) -> usize {
+    const HIGH_SIGNAL_TERMS: &[&str] = &[
+        "export",
+        "tariff",
+        "sanction",
+        "restriction",
+        "china",
+        "litigation",
+        "lawsuit",
+        "antitrust",
+        "regulatory",
+        "cybersecurity",
+        "breach",
+        "impairment",
+        "restructur",
+        "supply chain",
+        "shortage",
+        "blackwell",
+        "gross margin",
+        "operating margin",
+        "cash flow",
+        "guidance",
+        "material adverse",
+        "debt",
+        "default",
+        "bankrupt",
+        "investigation",
+    ];
+    let text = format!(
+        "{} {}",
+        change.current_excerpt.as_deref().unwrap_or(""),
+        change.previous_excerpt.as_deref().unwrap_or("")
+    )
+    .to_ascii_lowercase();
+    let keyword_hits = HIGH_SIGNAL_TERMS
+        .iter()
+        .filter(|term| text.contains(**term))
+        .count();
+    let kind_bonus = if change.kind == "added" { 1 } else { 0 };
+    keyword_hits * 3 + kind_bonus
 }
 
 fn split_paragraphs(text: &str) -> Vec<String> {

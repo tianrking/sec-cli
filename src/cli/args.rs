@@ -1,7 +1,7 @@
 use chrono::NaiveDate;
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
-use super::agent_args::{AgentPackArgs, CompareArgs, DcfArgs, DiffArgs, VerifyArgs};
+use super::agent_args::{AgentPackArgs, CompareArgs, DcfArgs, DiffArgs, TimelineArgs, VerifyArgs};
 use super::analysis_args::{
     MetricsArgs, ScoresArgs, StatementsArgs, StitchArgs, XbrlCalcArgs, XbrlLinkbaseArgs,
     XbrlStatementArgs, XbrlTreeArgs,
@@ -11,7 +11,7 @@ use super::disclosure_args::{CompanyReportArgs, ForeignArgs, FundArgs, Prospectu
 use super::export_args::ExportArgs;
 use super::monitoring_args::{DailyArgs, EftsArgs, McpArgs, OutputArg, ServeArgs};
 use super::parser_args::{OutputArgs, ParseArgs};
-use super::system_args::{CompletionsArgs, ConfigArgs};
+use super::system_args::{CacheArgs, CompletionsArgs, ConfigArgs, DoctorArgs};
 
 #[derive(Parser, Debug)]
 #[command(name = "sec")]
@@ -68,6 +68,8 @@ pub(crate) enum Command {
     Dcf(DcfArgs),
     /// Verify numeric claims in a draft summary against SEC-derived facts and metrics.
     Verify(VerifyArgs),
+    /// Build a unified reverse-chronological company event timeline (10-K/10-Q/8-K/Form 4/13D/G).
+    Timeline(TimelineArgs),
     /// Stream Inline XBRL facts from primary filing HTML.
     Ixbrl(InlineXbrlArgs),
     /// Parse XBRL linkbase relationships from EX-101 PRE/CAL/DEF/LAB/SCH documents.
@@ -146,6 +148,10 @@ pub(crate) enum Command {
     Completions(CompletionsArgs),
     /// Manage the local sec-cli configuration file.
     Config(ConfigArgs),
+    /// Diagnose identity, cache permissions, SEC connectivity, and MCP client configs.
+    Doctor(DoctorArgs),
+    /// Inspect, prune, or clear the local EDGAR URL cache.
+    Cache(CacheArgs),
 }
 
 #[derive(Args, Debug)]

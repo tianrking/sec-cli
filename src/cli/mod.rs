@@ -5,6 +5,7 @@ pub(crate) mod args;
 mod common;
 mod config;
 mod disclosure_args;
+mod doctor;
 mod export_args;
 mod handlers;
 mod identity;

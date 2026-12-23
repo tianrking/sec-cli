@@ -116,10 +116,13 @@ sec compare --tickers NVDA,AMD,AVGO --form 10-K --pretty
 # 3. Deterministic DCF valuation (auto-seeds observed FCF, cash, debt & diluted shares + 3×3 sensitivity)
 sec dcf --ticker NVDA --discount-rate 0.10 --terminal-growth 0.025 --pretty
 
-# 4. Anti-hallucination claim verification (English/Chinese free text or JSON claims)
-sec verify --ticker NVDA --text "Gross margin is 75.0%, FCF: $60.9B" --pretty
+# 4. Anti-hallucination claim verification (text, --file, stdin '-', or JSON claims)
+cat report.md | sec verify --ticker NVDA --file - --markdown
 
-# 5. One-shot agent research packet (concurrent sections, form-aware metrics, status & next_calls)
+# 5. Company event timeline (10-K / 10-Q / 8-K / Form 4 / Schedule 13D/G in one view)
+sec timeline --ticker NVDA --since 2025-01-01 --limit 20 --markdown
+
+# 6. One-shot agent research packet (concurrent sections, form-aware metrics, status & next_calls)
 sec agent-pack --ticker AAPL --form 10-Q --sections risk-factors,mda --pretty
 ```
 
@@ -167,9 +170,10 @@ sec serve --host 127.0.0.1 --port 8716
 | Domain | Commands |
 | --- | --- |
 | **Company & XBRL** | `filings`, `facts`, `statements`, `stitch`, `metrics`, `scores`, `ixbrl`, `xbrl-links`, `xbrl-tree`, `xbrl-calc`, `xbrl-statement`, `tables`, `company-report` |
-| **Research & Verification** | `agent-pack`, `diff`, `compare`, `dcf`, `verify`, `report`, `archive`, `export` |
+| **Research & Verification** | `agent-pack`, `diff`, `compare`, `dcf`, `verify`, `timeline`, `report`, `archive`, `export` |
 | **Events & Ownership** | `8k`, `8k-exhibits`, `form4`, `form4-summary`, `13d` / `13g`, `13f`, `13f-aggregate`, `13f-diff`, `13f-summary`, `resolve` |
 | **Discovery & Special Filings** | `daily`, `efts`, `search`, `section`, `docs`, `doc`, `proxy`, `prospectus`, `foreign`, `fund` |
+| **System & Diagnostics** | `doctor`, `cache`, `config`, `mcp setup`, `completions`, `serve` |
 
 Every flag, output format, and parser detail is documented in [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md).
 

@@ -72,7 +72,7 @@ pub fn tools() -> Vec<Value> {
             "sec_diff",
             "Compare the latest two 10-K/10-Q filings (or explicit accessions) for added/removed/modified narrative paragraphs plus metric and score deltas.",
             company_schema(
-                json!({"form":{"type":"string"},"current":{"type":"string"},"previous":{"type":"string"},"sections":{"type":["string","array"],"items":{"type":"string"}},"section_limit_bytes":{"type":"integer"},"max_changes":{"type":"integer"},"include_amends":{"type":"boolean"}}),
+                json!({"form":{"type":"string"},"current":{"type":"string"},"previous":{"type":"string"},"sections":{"type":["string","array"],"items":{"type":"string"}},"section_limit_bytes":{"type":"integer"},"max_changes":{"type":"integer"},"sort_by_impact":{"type":"boolean"},"min_pct_change":{"type":"number"},"include_amends":{"type":"boolean"}}),
             ),
         ),
         tool(
@@ -92,6 +92,13 @@ pub fn tools() -> Vec<Value> {
             "Verify numeric claims in free text (English or Chinese) or structured claims JSON against SEC-derived facts and metrics.",
             company_schema(
                 json!({"form":{"type":"string"},"text":{"type":"string"},"claims":{"type":"array","items":{"type":"object"}},"tolerance_bps":{"type":"number"}}),
+            ),
+        ),
+        tool(
+            "sec_timeline",
+            "Build a unified reverse-chronological company event timeline across 10-K, 10-Q, 8-K, Form 4, and Schedule 13D/G filings.",
+            company_schema(
+                json!({"forms":{"type":["string","array"],"items":{"type":"string"}},"since":{"type":"string"},"limit":{"type":"integer"},"include_amends":{"type":"boolean"}}),
             ),
         ),
         tool(
@@ -305,6 +312,7 @@ mod tests {
             "sec_compare",
             "sec_dcf",
             "sec_verify",
+            "sec_timeline",
             "sec_stitch",
             "sec_ixbrl",
             "sec_tables",
