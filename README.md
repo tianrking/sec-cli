@@ -1,23 +1,35 @@
+<div align="center">
+
 # sec-cli
 
 **The SEC filings & financial evidence engine built for AI agents.**
-Every number is backed by the original XBRL fact, accession number, and SEC filing URL.
+Every number traces back to the original XBRL fact, accession number, and SEC filing URL.
 
-[![Rust](https://img.shields.io/badge/Rust-2024-orange)](https://www.rust-lang.org/)
+[![Rust](https://img.shields.io/badge/Rust-2024-orange?logo=rust&logoColor=white)](https://www.rust-lang.org/)
 [![CI](https://github.com/tianrking/sec-cli/actions/workflows/ci.yml/badge.svg)](https://github.com/tianrking/sec-cli/actions/workflows/ci.yml)
 [![Release](https://github.com/tianrking/sec-cli/actions/workflows/release.yml/badge.svg)](https://github.com/tianrking/sec-cli/actions/workflows/release.yml)
-[![SEC EDGAR](https://img.shields.io/badge/Data-SEC%20EDGAR-blue)](https://www.sec.gov/edgar)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![中文](https://img.shields.io/badge/README-中文-red)](README.zh-CN.md)
+[![SEC EDGAR](https://img.shields.io/badge/Data-SEC%20EDGAR-1f6feb)](https://www.sec.gov/edgar)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![中文](https://img.shields.io/badge/文档-中文-d93025)](README.zh-CN.md)
 
-`sec-cli` is a single, fast, read-only Rust binary for querying SEC EDGAR filings, diffing 10-K/10-Q narratives across periods, comparing peer financials, running deterministic DCF math, and verifying LLM-drafted numbers against official XBRL facts — over CLI, local HTTP API, or MCP.
+[Quickstart](#30-second-quickstart) · [Workflows](#core-workflows) · [Architecture](#architecture) · [Trust Model](#trust--provenance-model) · [Security](SECURITY.md) · [CLI Reference](docs/CLI_REFERENCE.md)
+
+</div>
+
+---
+
+`sec-cli` is a fast, read-only, single-binary Rust engine for querying SEC EDGAR filings, diffing 10-K/10-Q narratives across periods, comparing peer financials, running deterministic DCF math, and verifying LLM-drafted numbers against official XBRL facts — over **CLI**, **local HTTP API**, or **MCP**.
 
 ## Why `sec-cli`?
 
-- **Evidence over vibes**: Every metric, ratio, diff, and verification check carries `accession`, `fact_id` (when available), and `source_url`.
-- **Zero mental math for LLMs**: Exact Rust financial ratios, Piotroski F-Score, Altman Z'' / Beneish M-Score approximations, DCF + 3×3 sensitivity table, and claim verification.
-- **Agent-native MCP server**: Async non-blocking stdio + optional HTTP Streamable MCP (`--listen`), `ping`, `initialize.instructions`, tool-level `isError: true`, UTF-8 safe `max_reply_bytes` truncation, and `panic = "unwind"` task isolation.
-- **Read-only & private by default**: No trading, no brokerage credentials, `unsafe_code = "deny"`, `0o700`/`0o600` local cache/config permissions, loopback-only default server binding.
+| Capability | `sec-cli` | Raw LLM / Web Search | Typical Python Script |
+| --- | :---: | :---: | :---: |
+| Exact `accession` + `fact_id` + `source_url` provenance | Yes | Often missing | Partial |
+| Deterministic Rust ratios, scores, DCF & claim verifier | Yes | Mental math / hallucination risk | Often manual |
+| Cross-period 10-K / 10-Q paragraph diff + metric deltas | Yes | Context overflow / brittle | Custom glue needed |
+| One-command MCP setup (`claude-code`, `cursor`, `opencode`, `antigravity`) | Yes | N/A | Manual JSON wiring |
+| Bounded MCP reply budget (`max_reply_bytes`) & `isError: true` | Yes | N/A | Rarely built-in |
+| Zero runtime deps (single binary, `unsafe_code = "deny"`) | Yes | N/A | Requires Python env |
 
 ## 30-Second Quickstart
 
@@ -26,12 +38,26 @@ Every number is backed by the original XBRL fact, accession number, and SEC fili
 ```bash
 # Build from source (Rust 2024 edition)
 cargo install --git https://github.com/tianrking/sec-cli
-
-# Or download a prebuilt binary from Releases
-# https://github.com/tianrking/sec-cli/releases/latest
 ```
 
-### 2. Set your SEC EDGAR User-Agent identity
+<details>
+<summary><b>Download prebuilt binary (macOS / Linux / Windows)</b></summary>
+
+Grab the latest archive from [Releases](https://github.com/tianrking/sec-cli/releases/latest):
+
+```bash
+# macOS (Apple Silicon)
+curl -fL https://github.com/tianrking/sec-cli/releases/latest/download/sec-cli-aarch64-apple-darwin.tar.gz | tar -xz
+
+# Linux (x86_64)
+curl -fL https://github.com/tianrking/sec-cli/releases/latest/download/sec-cli-x86_64-unknown-linux-gnu.tar.gz | tar -xz
+```
+
+</details>
+
+### 2. Configure your SEC EDGAR identity
+
+SEC requires a descriptive `User-Agent` header on all EDGAR requests:
 
 ```bash
 sec config set-identity "Your Name your.email@example.com"
@@ -40,89 +66,133 @@ sec config set-identity "Your Name your.email@example.com"
 ### 3. Connect your AI Agent in one command
 
 ```bash
-# Preview changes safely without editing any file
-sec mcp setup --print
+# Preview changes without modifying any file
+sec mcp setup --print --clients cursor
 
-# Auto-configure detected clients (Claude Code, Claude Desktop, Cursor, OpenCode, Antigravity)
+# Auto-configure all detected clients (Claude Code, Claude Desktop, Cursor, OpenCode, Antigravity)
 sec mcp setup
 ```
 
-Existing conflicting entries are never overwritten unless you pass `--force` (and a `.bak` backup is always created first).
-See [`skills/sec/SKILL.md`](skills/sec/SKILL.md) for the companion agent skill.
+Existing conflicting entries are never overwritten unless you pass `--force` (and a `.bak` backup is always created first). Pair it with [`skills/sec/SKILL.md`](skills/sec/SKILL.md) to guide tool selection and citations.
 
-## Killer Workflows
+<details>
+<summary><b>Sample <code>sec mcp setup --print --clients cursor</code> output</b></summary>
+
+```json
+{
+  "mode": "print",
+  "binary": "/path/to/sec",
+  "entry": {
+    "args": ["mcp", "--identity", "Your Name you@example.com"],
+    "command": "/path/to/sec"
+  },
+  "results": [
+    {
+      "client": "cursor",
+      "config_path": "~/.cursor/mcp.json",
+      "status": "would_write",
+      "backup_path": null,
+      "detail": "would configure mcpServers.sec-cli in ~/.cursor/mcp.json"
+    }
+  ]
+}
+```
+
+</details>
+
+## Core Workflows
 
 ```bash
-# 1. Cross-period 10-K / 10-Q diff (added/removed/modified Risk Factors & MD&A + metric/score deltas)
+# 1. Cross-period 10-K / 10-Q diff (Risk Factors & MD&A paragraph changes + metric/score deltas)
 sec diff --ticker NVDA --form 10-K --sections risk-factors,mda --pretty
 
 # 2. Multi-company peer comparison (concurrent, partial-safe, full provenance)
 sec compare --tickers NVDA,AMD,AVGO --form 10-K --pretty
 
-# 3. Deterministic DCF valuation (seeded from observed SEC facts + 3x3 WACC/growth sensitivity)
+# 3. Deterministic DCF valuation (observed SEC inputs + 3×3 WACC/terminal-growth sensitivity)
 sec dcf --ticker NVDA --shares 24500000000 --discount-rate 0.10 --terminal-growth 0.025 --pretty
 
-# 4. Anti-hallucination verification (checks EN/ZH text or JSON claims against SEC-derived facts)
+# 4. Anti-hallucination claim verification (English/Chinese free text or JSON claims)
 sec verify --ticker NVDA --text "Gross margin is 75.0%, FCF: $60.9B" --pretty
 
-# 5. One-shot research packet for agents (concurrent sections, form-aware metrics, status & next_calls)
+# 5. One-shot agent research packet (concurrent sections, form-aware metrics, status & next_calls)
 sec agent-pack --ticker AAPL --form 10-Q --sections risk-factors,mda --pretty
 ```
 
-## Example Agent Prompts
+### Example Prompts After Setup
 
-Once connected via `sec mcp setup`, try asking Claude Code / Cursor / Antigravity:
-
-- *"Compare NVIDIA's latest 10-K against the previous year: what Risk Factors were added or removed, and how did margins and FCF change? Cite accession numbers and URLs."*
+- *"Compare NVIDIA's latest 10-K against the previous year: what Risk Factors were added or removed, and how did margins and FCF change? Cite accession numbers and source URLs."*
 - *"Compare NVDA, AMD, and AVGO side-by-side on revenue growth, gross margin, operating margin, ROIC, and Piotroski F-Score."*
-- *"Run a deterministic DCF for AAPL at 9% and 10% WACC. Clearly separate observed SEC inputs from assumed parameters."*
+- *"Run a deterministic DCF for AAPL at 9% and 10% WACC. Separate observed SEC inputs from assumed parameters."*
 - *"Verify every numeric claim in this earnings summary against official SEC filings."*
+
+## Architecture
+
+```mermaid
+flowchart LR
+    EDGAR["SEC EDGAR\n(data/www/efts.sec.gov)"] -->|"rate-limited\nread-only HTTPS"| Core["sec-cli (Rust 2024)\nCache 0700/0600 · XBRL/HTML Parsers\nDeterministic Math & Diff"]
+    Core --> CLI["CLI\njson / csv / table / parquet"]
+    Core --> API["Local HTTP API\n127.0.0.1:8716"]
+    Core --> MCP["MCP Server\nasync stdio / HTTP :8717"]
+    MCP --> Agents["Claude Code · Claude Desktop\nCursor · OpenCode · Antigravity"]
+```
+
+<details>
+<summary><b>HTTP Streamable MCP & local API server options</b></summary>
+
+```bash
+# HTTP Streamable MCP (loopback Host check; --cors-origin must be an exact origin, never '*')
+sec mcp --listen 127.0.0.1:8717 --max-reply-bytes 32768
+
+# Local JSON HTTP API (default 127.0.0.1:8716; includes /v1/agent-pack, /v1/diff, /v1/compare, /v1/dcf, /v1/verify)
+sec serve --host 127.0.0.1 --port 8716
+```
+
+</details>
 
 ## Trust & Provenance Model
 
 | Layer | Meaning | Examples |
 | --- | --- | --- |
-| **Observed** | Directly reported by SEC EDGAR submissions / CompanyFacts XBRL | Revenue, Net Income, Cash, Total Debt, 10-K/10-Q text excerpts |
-| **Computed** | Deterministic Rust formula derived strictly from observed facts | Gross/Operating/Net Margin, FCF, ROIC, Piotroski F-Score, DCF EV |
-| **Assumed** | Model parameter supplied by user or explicit default | WACC (`discount_rate`), `terminal_growth`, override `growth_rate` |
+| **Observed** | Directly reported by SEC EDGAR submissions / CompanyFacts XBRL | Revenue, Net Income, Cash, Total Debt, 10-K/10-Q excerpts |
+| **Computed** | Deterministic Rust formula derived strictly from observed facts | Margins, FCF, ROIC, Piotroski F-Score, DCF EV |
+| **Assumed** | Model parameter supplied by the user or an explicit default | WACC (`discount_rate`), `terminal_growth`, override `growth_rate` |
 
-## Architecture & Interfaces
-
-- **CLI**: `sec <command>` with `json`, `pretty`, `jsonl`, `csv`, `table` outputs plus Arrow IPC / Parquet export (`sec export`).
-- **Stdio MCP**: `sec mcp` (async non-blocking, bounded concurrency, `max_reply_bytes` budget).
-- **HTTP Streamable MCP**: `sec mcp --listen 127.0.0.1:8717` (loopback `Host` validation, optional exact `--cors-origin`).
-- **Local HTTP API**: `sec serve` (default `127.0.0.1:8716`, includes `/v1/agent-pack`, `/v1/diff`, `/v1/compare`, `/v1/dcf`, `/v1/verify`).
-
-### Coverage at a Glance
+## Coverage at a Glance
 
 | Domain | Commands |
 | --- | --- |
-| Company & XBRL | `filings`, `facts`, `statements`, `stitch`, `metrics`, `scores`, `ixbrl`, `xbrl-links`, `xbrl-tree`, `xbrl-calc`, `xbrl-statement`, `tables`, `company-report` |
-| Research & Verification | `agent-pack`, `diff`, `compare`, `dcf`, `verify`, `report`, `archive`, `export` |
-| Events & Ownership | `8k`, `8k-exhibits`, `form4`, `form4-summary`, `13d`/`13g`, `13f`, `13f-aggregate`, `13f-diff`, `13f-summary`, `resolve` |
-| Discovery & Special Filings | `daily`, `efts`, `search`, `section`, `docs`, `doc`, `proxy`, `prospectus`, `foreign`, `fund` |
+| **Company & XBRL** | `filings`, `facts`, `statements`, `stitch`, `metrics`, `scores`, `ixbrl`, `xbrl-links`, `xbrl-tree`, `xbrl-calc`, `xbrl-statement`, `tables`, `company-report` |
+| **Research & Verification** | `agent-pack`, `diff`, `compare`, `dcf`, `verify`, `report`, `archive`, `export` |
+| **Events & Ownership** | `8k`, `8k-exhibits`, `form4`, `form4-summary`, `13d` / `13g`, `13f`, `13f-aggregate`, `13f-diff`, `13f-summary`, `resolve` |
+| **Discovery & Special Filings** | `daily`, `efts`, `search`, `section`, `docs`, `doc`, `proxy`, `prospectus`, `foreign`, `fund` |
 
-Full command flags and examples live in [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md).
+Every flag, output format, and parser detail is documented in [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md).
+
+## Security & Reliability
+
+- **Read-only by design**: Public SEC EDGAR reads only — no trading, no brokerage credentials.
+- **Safety hardening**: Workspace-wide `unsafe_code = "deny"`, `panic = "unwind"` per-task isolation in MCP/HTTP mode, and Unix `0o700` dir / `0o600` file permissions on config, cache, and written MCP client configs.
+- **MCP resilience**: Async non-blocking stdio, bounded concurrency, `ping`, `isError: true` tool errors, UTF-8 safe `max_reply_bytes` truncation, and loopback `Host` header validation.
+- **Prompt-injection posture**: Raw filing text is treated strictly as untrusted data; see [`SECURITY.md`](SECURITY.md) and [`deny.toml`](deny.toml).
 
 ## Reproducible Benchmarks
 
-We never publish fabricated benchmark numbers. Run the included harness locally with your own SEC identity:
+We do not publish fabricated benchmark numbers. Run the harness locally with your own SEC identity:
 
 ```bash
 cargo build --release --locked
 python3 scripts/bench_compare.py --ticker NVDA --runs 3 --include-edgartools
 ```
 
-It measures cold-cache and warm-cache wall-clock latency, stdout size, and peak RSS (`--include-edgartools` compares against Python `edgartools` if installed).
+Measures cold-cache vs warm-cache latency, stdout bytes, and peak RSS (`--include-edgartools` compares against Python `edgartools` when installed).
 
-## Security & Documentation
+## Documentation & License
 
-- Security model, permissions, loopback defaults, and prompt-injection hardening: [`SECURITY.md`](SECURITY.md)
-- Supply-chain license/advisory policy: [`deny.toml`](deny.toml)
-- Full CLI command reference: [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md)
-- Agent skill instructions: [`skills/sec/SKILL.md`](skills/sec/SKILL.md)
-- Roadmap: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- [`docs/CLI_REFERENCE.md`](docs/CLI_REFERENCE.md) — Complete CLI flags and examples
+- [`skills/sec/SKILL.md`](skills/sec/SKILL.md) — Agent tool-selection and citation skill
+- [`SECURITY.md`](SECURITY.md) — Threat model, permissions, and vulnerability reporting
+- [`docs/ROADMAP.md`](docs/ROADMAP.md) — Completed milestones and planned work
+- [`deny.toml`](deny.toml) — Dependency advisory, source, and license policy
 
-## License
-
-MIT — see [`LICENSE`](LICENSE).
+Released under the [MIT License](LICENSE).
