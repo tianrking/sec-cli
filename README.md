@@ -18,6 +18,10 @@ Every number traces back to the original XBRL fact, accession number, and SEC fi
 
 ---
 
+<p align="center">
+  <img src="assets/demo.gif" alt="sec-cli live demo: peer compare, 10-K sentence diff, deterministic DCF, and claim verification" width="880" />
+</p>
+
 `sec-cli` is a fast, read-only, single-binary Rust engine for querying SEC EDGAR filings, diffing 10-K/10-Q narratives across periods, comparing peer financials, running deterministic DCF math, and verifying LLM-drafted numbers against official XBRL facts — over **CLI**, **local HTTP API**, or **MCP**.
 
 ## Why `sec-cli`?
@@ -109,8 +113,8 @@ sec diff --ticker NVDA --form 10-K --sections risk-factors,mda --pretty
 # 2. Multi-company peer comparison (concurrent, partial-safe, full provenance)
 sec compare --tickers NVDA,AMD,AVGO --form 10-K --pretty
 
-# 3. Deterministic DCF valuation (observed SEC inputs + 3×3 WACC/terminal-growth sensitivity)
-sec dcf --ticker NVDA --shares 24500000000 --discount-rate 0.10 --terminal-growth 0.025 --pretty
+# 3. Deterministic DCF valuation (auto-seeds observed FCF, cash, debt & diluted shares + 3×3 sensitivity)
+sec dcf --ticker NVDA --discount-rate 0.10 --terminal-growth 0.025 --pretty
 
 # 4. Anti-hallucination claim verification (English/Chinese free text or JSON claims)
 sec verify --ticker NVDA --text "Gross margin is 75.0%, FCF: $60.9B" --pretty

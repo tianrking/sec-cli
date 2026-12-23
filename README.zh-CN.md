@@ -18,6 +18,10 @@
 
 ---
 
+<p align="center">
+  <img src="assets/demo.gif" alt="sec-cli 实测演示：同行对比、10-K 句子级 Diff、确定性 DCF 与防幻觉数字核验" width="880" />
+</p>
+
 `sec-cli` 是一个只读、极速的单文件 Rust 工具，用于查询 SEC EDGAR 财报、跨期对比 10-K/10-Q 文本与指标变化、横向对比多家同行公司、运行确定性 DCF 估值计算，并校验 AI 草稿中的财务数字是否与官方 XBRL 事实一致。支持 **CLI**、**本地 HTTP API** 和 **MCP** 三种接入方式。
 
 ## 为什么选择 `sec-cli`？
@@ -109,8 +113,8 @@ sec diff --ticker NVDA --form 10-K --sections risk-factors,mda --pretty
 # 2. 多公司横向对比（并发执行、单公司失败不影响整体、保留来源引用）
 sec compare --tickers NVDA,AMD,AVGO --form 10-K --pretty
 
-# 3. 确定性 DCF 估值（自动读取 SEC 观测值，输出 3×3 敏感性矩阵与 observed/assumed 来源标签）
-sec dcf --ticker NVDA --shares 24500000000 --discount-rate 0.10 --terminal-growth 0.025 --pretty
+# 3. 确定性 DCF 估值（自动读取 FCF/现金/债务/稀释股本，输出 3×3 敏感性矩阵与 observed/assumed 来源标签）
+sec dcf --ticker NVDA --discount-rate 0.10 --terminal-growth 0.025 --pretty
 
 # 4. 防幻觉数字核验（支持中英文自由文本或 JSON claims 与官方财报比对）
 sec verify --ticker NVDA --text "毛利率 75.0%, FCF: $60.9B" --pretty

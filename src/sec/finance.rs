@@ -260,7 +260,7 @@ pub struct VerifyReport {
 impl SecClient {
     pub async fn dcf_valuation(&self, query: DcfQuery) -> Result<DcfReport> {
         let form = query.form.clone().or_else(|| Some("10-K".to_string()));
-        let (metrics, statements) = tokio::join!(
+        let (metrics, balance_rows, income_rows) = tokio::join!(
             self.financial_metrics(MetricsQuery {
                 cik: query.cik,
                 form: form.clone(),
@@ -270,6 +270,13 @@ impl SecClient {
             self.financial_statements(StatementQuery {
                 cik: query.cik,
                 statement: "balance".to_string(),
+                form: form.clone(),
+                unit: None,
+                latest: 1,
+            }),
+            self.financial_statements(StatementQuery {
+                cik: query.cik,
+                statement: "income".to_string(),
                 form,
                 unit: None,
                 latest: 1,
@@ -277,7 +284,8 @@ impl SecClient {
         );
 
         let metrics = metrics.unwrap_or_default();
-        let statements = statements.unwrap_or_default();
+        let statements = balance_rows.unwrap_or_default();
+        let income_rows = income_rows.unwrap_or_default();
         let mut warnings = Vec::new();
         let mut inputs_meta = Vec::new();
 
@@ -344,17 +352,34 @@ impl SecClient {
             None
         };
 
-        let shares = query.shares.inspect(|&val| {
+        let shares = if let Some(val) = query.shares {
             inputs_meta.push(assumed(
                 "shares_outstanding",
                 val,
                 "shares",
                 Some("user override"),
             ));
-        });
-        if shares.is_none() {
+            Some(val)
+        } else if let Some(row) = income_rows
+            .iter()
+            .find(|r| r.line_item == "shares_diluted" && r.numeric_value.is_some_and(|v| v > 0.0))
+        {
+            let val = row.numeric_value.unwrap_or(0.0);
+            inputs_meta.push(InputProvenance {
+                name: "shares_diluted".to_string(),
+                value: val,
+                unit: row.unit.clone(),
+                provenance: "observed".to_string(),
+                accession: row.accession.clone(),
+                fact_id: row.fact_id.clone(),
+                source_url: row.source_url.clone(),
+                note: row.end.as_ref().map(|p| format!("period_end={p}")),
+            });
+            Some(val)
+        } else {
             warnings.push("pass --shares to compute implied per-share value".to_string());
-        }
+            None
+        };
 
         let growth_rate = if let Some(g) = query.growth_rate {
             inputs_meta.push(assumed("growth_rate", g, "ratio", Some("user override")));
