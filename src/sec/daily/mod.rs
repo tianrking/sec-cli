@@ -21,6 +21,38 @@ impl SecClient {
         }
         Ok(records)
     }
+
+    /// Fetch the requested daily index date, falling back up to 5 previous weekdays
+    /// when SEC has not yet published today's index (403/404) or on market holidays.
+    pub async fn daily_filings_or_previous(
+        &self,
+        mut query: DailyIndexQuery,
+    ) -> Result<Vec<DailyFilingRecord>> {
+        let mut last_error = None;
+        for _ in 0..5 {
+            match self.daily_filings(query.clone()).await {
+                Ok(records) => return Ok(records),
+                Err(error) => {
+                    let msg = error.to_string();
+                    if msg.contains("403") || msg.contains("404") {
+                        query.date = previous_weekday(query.date);
+                        last_error = Some(error);
+                        continue;
+                    }
+                    return Err(error);
+                }
+            }
+        }
+        Err(last_error.unwrap_or_else(|| anyhow::anyhow!("SEC daily index unavailable")))
+    }
+}
+
+fn previous_weekday(date: NaiveDate) -> NaiveDate {
+    let mut d = date - chrono::Duration::days(1);
+    while matches!(d.weekday(), chrono::Weekday::Sat | chrono::Weekday::Sun) {
+        d -= chrono::Duration::days(1);
+    }
+    d
 }
 
 pub fn latest_sec_index_date(today: NaiveDate) -> NaiveDate {

@@ -113,19 +113,22 @@ async fn daily(
     State(state): State<AppState>,
     Query(params): Query<DailyParams>,
 ) -> ApiResult<Json<serde_json::Value>> {
+    let explicit_date = params.date.is_some();
     let date = params
         .date
         .unwrap_or_else(|| latest_sec_index_date(chrono::Utc::now().date_naive()));
-    let records = state
-        .client
-        .daily_filings(DailyIndexQuery {
-            date,
-            form: params.form,
-            company: params.company,
-            limit: params.limit.or(Some(100)),
-            include_amends: params.include_amends.unwrap_or(false),
-        })
-        .await?;
+    let query = DailyIndexQuery {
+        date,
+        form: params.form,
+        company: params.company,
+        limit: params.limit.or(Some(100)),
+        include_amends: params.include_amends.unwrap_or(false),
+    };
+    let records = if explicit_date {
+        state.client.daily_filings(query).await?
+    } else {
+        state.client.daily_filings_or_previous(query).await?
+    };
     Ok(Json(json!(records)))
 }
 

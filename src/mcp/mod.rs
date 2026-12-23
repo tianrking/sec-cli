@@ -142,7 +142,19 @@ async fn call_tool(client: &SecClient, name: &str, args: &Value) -> Result<Value
     let data = match name {
         "sec_forms" => json!(supported_parsers()),
         "sec_filings" => json!(client.filings(filing_query(client, args).await?).await?),
-        "sec_daily" => json!(client.daily_filings(daily_query(args).await?).await?),
+        "sec_daily" => {
+            let explicit_date = args
+                .get("date")
+                .and_then(Value::as_str)
+                .is_some_and(|s| !s.trim().is_empty());
+            let query = daily_query(args).await?;
+            let records = if explicit_date {
+                client.daily_filings(query).await?
+            } else {
+                client.daily_filings_or_previous(query).await?
+            };
+            json!(records)
+        }
         "sec_efts" => json!(client.efts_search(efts_query(client, args).await?).await?),
         "sec_facts" => json!(client.facts(fact_query(client, args).await?).await?),
         "sec_statements" => json!(

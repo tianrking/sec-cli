@@ -126,6 +126,7 @@ struct EftsSource {
     file_date: Option<String>,
     period_ending: Option<String>,
     adsh: Option<String>,
+    #[serde(default, deserialize_with = "deserialize_opt_u64")]
     sequence: Option<u64>,
     file_description: Option<String>,
     file_type: Option<String>,
@@ -152,6 +153,19 @@ impl EftsSource {
                     .to_string()
             })
             .filter(|value| !value.is_empty())
+    }
+}
+
+fn deserialize_opt_u64<'de, D>(deserializer: D) -> std::result::Result<Option<u64>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let value = Option::<serde_json::Value>::deserialize(deserializer)?;
+    match value {
+        None | Some(serde_json::Value::Null) => Ok(None),
+        Some(serde_json::Value::Number(num)) => Ok(num.as_u64()),
+        Some(serde_json::Value::String(s)) => Ok(s.trim().parse::<u64>().ok()),
+        Some(_) => Ok(None),
     }
 }
 
@@ -203,5 +217,38 @@ mod tests {
         let forms = parse_forms(&["10-K,10-Q".to_string(), "8-K".to_string()]);
 
         assert_eq!(forms, vec!["10-K", "10-Q", "8-K"]);
+    }
+
+    #[test]
+    fn deserializes_string_or_integer_sequence_in_real_efts_payload() {
+        let sample = r#"{
+            "hits": {
+                "hits": [{
+                    "_id": "0001193125-26-134922:buru-ex10_40.htm",
+                    "_score": 11.38,
+                    "_source": {
+                        "ciks": ["0001814215"],
+                        "display_names": ["Nuburu, Inc.  (BURU, BURUW)  (CIK 0001814215)"],
+                        "sequence": "2",
+                        "file_date": "2026-03-31",
+                        "form": "10-K",
+                        "adsh": "0001193125-26-134922",
+                        "file_type": "EX-10.40",
+                        "file_description": "EX-10.40"
+                    }
+                }]
+            }
+        }"#;
+        let parsed: EftsResponse = serde_json::from_str(sample).unwrap();
+        let rec = parsed
+            .hits
+            .hits
+            .into_iter()
+            .next()
+            .unwrap()
+            .into_record("export controls");
+        assert_eq!(rec.sequence, Some(2));
+        assert_eq!(rec.cik, Some(1814215));
+        assert_eq!(rec.form.as_deref(), Some("10-K"));
     }
 }

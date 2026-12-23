@@ -28,18 +28,22 @@ use super::{
 
 pub(super) async fn daily(client: &SecClient, args: DailyArgs) -> Result<()> {
     let output = output_mode(args.jsonl, args.pretty);
+    let explicit_date = args.date.is_some();
     let date = args
         .date
         .unwrap_or_else(|| latest_sec_index_date(Utc::now().date_naive()));
-    let records = client
-        .daily_filings(DailyIndexQuery {
-            date,
-            form: args.form,
-            company: args.company,
-            limit: Some(args.limit),
-            include_amends: args.include_amends,
-        })
-        .await?;
+    let query = DailyIndexQuery {
+        date,
+        form: args.form,
+        company: args.company,
+        limit: Some(args.limit),
+        include_amends: args.include_amends,
+    };
+    let records = if explicit_date {
+        client.daily_filings(query).await?
+    } else {
+        client.daily_filings_or_previous(query).await?
+    };
     print_records(&records, output)
 }
 
