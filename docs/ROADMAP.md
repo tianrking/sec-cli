@@ -56,6 +56,15 @@ real commands or modules in the repository.
 - [x] Bulk filing document archive / offline mode with manifest files and primary-document filtering.
 - [x] Agent-ready research packet workflow combining filings, sections, metrics, scores, sources, and next commands.
 - [x] Agent-pack exposed through CLI, local HTTP API, and stdio MCP.
+- [x] Concurrent `agent-pack` section fetching, filing-form-aware metrics/scores (`10-K` / `10-Q`), `status` (`complete` / `partial`), `warnings`, and structured MCP `next_calls`.
+- [x] Upgraded MCP server: `ping`, `initialize.instructions`, tool-level `isError: true`, UTF-8 safe `max_reply_bytes` truncation, async non-blocking bounded-concurrency stdio with `panic = "unwind"` task isolation, and optional HTTP Streamable MCP (`--listen`, Host validation, exact `--cors-origin`).
+- [x] Zero-friction agent onboarding: `sec mcp setup` (auto-detects Claude Code, Claude Desktop, Cursor, OpenCode, Antigravity with `--print` and `.bak` backup) and `skills/sec/SKILL.md`.
+- [x] Cross-period filing diff (`sec diff` / `/v1/diff` / `sec_diff`) for paragraph-level Risk Factors / MD&A changes plus metric and health-score deltas.
+- [x] Multi-company peer comparison (`sec compare` / `/v1/compare` / `sec_compare`) with concurrent ticker execution and per-company partial status.
+- [x] Deterministic DCF valuation (`sec dcf` / `/v1/dcf` / `sec_dcf`) with 3×3 sensitivity grid and explicit `observed` vs `assumed` provenance.
+- [x] Anti-hallucination claim verifier (`sec verify` / `/v1/verify` / `sec_verify`) supporting English/Chinese text extraction and structured JSON claims.
+- [x] Offline end-to-end integration tests (`tests/mcp_protocol.rs`, `tests/cli_offline.rs`).
+- [x] Security posture: `unsafe_code = "deny"`, `panic = "unwind"`, `deny.toml`, and `SECURITY.md`.
 - [x] Typed SEC submissions/companyfacts response DTOs.
 - [x] Mockable LLM resolver and cache-store abstractions.
 - [x] Centralized disclosure name patterns for auditors and underwriters.
